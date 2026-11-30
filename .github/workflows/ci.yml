@@ -35,7 +35,7 @@ jobs:
           python3 -c 'import sys; assert sys.version_info[:2] == (3, 15), sys.version'
 
       - name: Set up just
-        uses: rknightion/.github/.github/actions/setup-just@c2c3d98e29e9f340620d8ef396a8e6dcb45bda68 # v1.37.0
+        uses: rknightion/.github/.github/actions/setup-just@da4970f9cf9243b9822be360117e4e6a543ec77f # v1.38.0
 
       - name: just check
         run: just check
