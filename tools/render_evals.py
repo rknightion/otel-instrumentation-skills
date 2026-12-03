@@ -23,7 +23,13 @@ def outputs():
             + ")\nfor name, text in files.items():\n    Path(name).write_text(text)\n"
         )
         result[case / "fixture.sh"] = (
-            "#!/bin/bash\nset -euo pipefail\npython3 - <<'OTEL_FIXTURE'\n" + code + "OTEL_FIXTURE\n"
+            "#!/bin/bash\n"
+            "set -euo pipefail\n"
+            "uv run --no-project --no-config --script - <<'OTEL_FIXTURE'\n"
+            "# /// script\n"
+            '# requires-python = ">=3.15"\n'
+            "# dependencies = []\n"
+            "# ///\n" + code + "OTEL_FIXTURE\n"
         )
         result[case / "case.yaml"] = (
             'schema_version: "1.1"\nname: '
