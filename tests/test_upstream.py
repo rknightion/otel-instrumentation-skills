@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
     "upstream", ROOT / "plugins/otel-instrumentation-skills/scripts/upstream.py"
 )
+assert spec is not None and spec.loader is not None, "Could not load upstream.py"
 u = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(u)
 
@@ -38,6 +39,7 @@ class LauncherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as copy_dir:
             return subprocess.run(
                 ["/bin/sh", str(isolated_launcher(copy_dir)), "--help"],
+                check=False,
                 env={"PATH": path},
                 capture_output=True,
                 text=True,
@@ -79,7 +81,7 @@ class LauncherTests(unittest.TestCase):
             uv = bin_dir / "uv"
             uv.write_text(
                 "#!/bin/sh\n"
-                'dir=${UV_WORKING_DIR:-$PWD}\n'
+                "dir=${UV_WORKING_DIR:-$PWD}\n"
                 'if [ "$1" = "--directory" ]; then dir=$2; fi\n'
                 'if [ -n "$VIRTUAL_ENV" ]; then echo "$VIRTUAL_ENV/bin/python"; exit 0; fi\n'
                 'if [ -x "$dir/.venv/bin/python" ]; then echo "$dir/.venv/bin/python"; exit 0; fi\n'
@@ -89,6 +91,7 @@ class LauncherTests(unittest.TestCase):
             result = subprocess.run(
                 ["/bin/sh", str(isolated_launcher(tmp)), "--help"],
                 cwd=hostile,
+                check=False,
                 env={
                     "PATH": str(bin_dir),
                     "VIRTUAL_ENV": str(hostile / ".venv"),
@@ -120,6 +123,7 @@ class LauncherTests(unittest.TestCase):
             result = subprocess.run(
                 ["/bin/sh", str(isolated_launcher(tmp)), "--help"],
                 cwd=hostile,
+                check=False,
                 env={"PATH": path_for(safe_dir)},
                 capture_output=True,
                 text=True,
@@ -180,6 +184,7 @@ class LauncherTests(unittest.TestCase):
             uv.chmod(0o755)
             result = subprocess.run(
                 ["/bin/sh", str(isolated_launcher(tmp)), "--help"],
+                check=False,
                 env={"PATH": str(bin_dir)},
                 capture_output=True,
                 text=True,
@@ -235,14 +240,14 @@ class LookupTests(unittest.TestCase):
             self.assertEqual(result["requested_ref"], "v1.test")
 
     def test_truncated_tree_is_not_complete_evidence(self):
-        with patch.object(u, "get_json", return_value={"truncated": True, "tree": []}):
-            with self.assertRaises(ValueError):
-                u.tree("open-telemetry/x", "a" * 40)
+        with (
+            patch.object(u, "get_json", return_value={"truncated": True, "tree": []}),
+            self.assertRaises(ValueError),
+        ):
+            u.tree("open-telemetry/x", "a" * 40)
 
     def test_snippets_are_bounded_and_numbered(self):
-        result = u.snippets(
-            "\n".join("needle" for _ in range(100)), "needle", context=0, limit=3
-        )
+        result = u.snippets("\n".join("needle" for _ in range(100)), "needle", context=0, limit=3)
         self.assertEqual(len(result["matches"]), 3)
         self.assertEqual(result["matches"][0]["start_line"], 1)
         self.assertTrue(result["limited"])
@@ -254,13 +259,15 @@ class LookupTests(unittest.TestCase):
             name="@opentelemetry/api",
             version="missing",
         )
-        with patch.object(
-            u,
-            "get_json",
-            return_value={"dist-tags": {"latest": "1"}, "versions": {"1": {}}},
+        with (
+            patch.object(
+                u,
+                "get_json",
+                return_value={"dist-tags": {"latest": "1"}, "versions": {"1": {}}},
+            ),
+            self.assertRaises(KeyError),
         ):
-            with self.assertRaises(KeyError):
-                u.lookup(a)
+            u.lookup(a)
 
     def test_semconv_requires_narrow_domain(self):
         a = argparse.Namespace(
@@ -273,12 +280,10 @@ class LookupTests(unittest.TestCase):
         )
         with (
             patch.object(u, "resolve", return_value="a" * 40),
-            patch.object(
-                u, "tree", return_value=["http/a.yaml", "http/b.yaml", "http/c.yaml"]
-            ),
+            patch.object(u, "tree", return_value=["http/a.yaml", "http/b.yaml", "http/c.yaml"]),
+            self.assertRaises(ValueError),
         ):
-            with self.assertRaises(ValueError):
-                u.lookup(a)
+            u.lookup(a)
 
 
 if __name__ == "__main__":

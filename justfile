@@ -1,45 +1,52 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-# Python 3.15 is the floor, pinned in .python-version. python3 on PATH must be 3.15
-# or newer. Elsewhere: PYTHON="uv run --no-project python" just check
-py := env("PYTHON", "python3")
+# Python 3.15 is pinned in .python-version. Use the locked development environment.
+run := "uv run --locked"
+py := run + " python"
 
 # List supported tasks.
 default:
     @just --list
 
-# Verify the dependency-free Python 3.15 runtime.
+# Install the locked development dependencies.
 setup:
-    {{ py }} -c 'import sys; assert sys.version_info >= (3, 15)' || { echo "Python 3.15 or newer is required: install it with 'brew install python@3.15' or 'uv python install 3.15', then run PYTHON=\"uv run --no-project python\" just <recipe>" >&2; exit 1; }
+    uv sync --locked
 
-# Format generated metadata.
+# Format Python and regenerate metadata.
 [group('gen')]
 fmt: render
+    {{ run }} ruff format
 
-# Check deterministic formatting.
+# Check Python formatting and deterministic exports without writing them.
 [group('check')]
-fmt-check: setup
+fmt-check:
+    {{ run }} ruff format --check
     {{ py }} tools/render_manifests.py --check
     {{ py }} tools/render_evals.py --check
 
-# Validate structure, freshness policy and executable helpers.
+# Lint Python and validate structure, freshness policy and executable helpers.
 [group('check')]
-lint: setup
+lint:
+    {{ run }} ruff check
     {{ py }} tools/check.py
+
+# Check Python types.
+[group('check')]
+typecheck:
+    {{ run }} ty check
 
 # Run deterministic contract tests.
 [group('check')]
-test: setup
+test:
     {{ py }} -m unittest discover -s tests -v
 
 # Run the complete local gate.
 [group('check')]
-check: setup
-    {{ py }} tools/check.py
+check: fmt-check lint typecheck test
 
 # Generate client manifests from canonical metadata.
 [group('gen')]
-render: setup
+render:
     {{ py }} tools/render_manifests.py
     {{ py }} tools/render_evals.py
 
