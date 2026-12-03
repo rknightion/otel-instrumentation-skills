@@ -39,3 +39,16 @@ jobs:
 
       - name: just check
         run: just check
+
+  ci-success:
+    name: ci-success
+    if: always()
+    needs: [check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require just check to pass
+        shell: bash
+        env:
+          CHECK_RESULT: ${{ needs.check.result }}
+        run: test "$CHECK_RESULT" = success
