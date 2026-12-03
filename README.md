@@ -105,6 +105,8 @@ For a full official portable-schema check, fetch the schema URL in plugin.json a
 
 The 18 cases in [corpus.json](plugins/otel-instrumentation-skills/evals/corpus.json) have explicit pass/fail criteria. They cover Go review/upgrade, Python/Node setup, semconv, propagation, duplicate instrumentation, dimension/label hygiene, Collector/OTTL, emissions, telemetrygen, default retention, explicit sampling and browser exclusion. Fixtures intentionally contain defects; their versions are test inputs, never recommendations. The `go.mod`, `pyproject.toml` and `package.json` files under `evals/fixtures` are not dependencies of this repository, so a dependency alert or update pull request against them should be dismissed rather than applied.
 
+Local native evals also need `uv` on PATH: the standalone scaffolds run on Python 3.15+ without loading a checkout's Python environment or configuration. This is an eval prerequisite, not a requirement for installed skills.
+
 ```sh
 just eval no-sampling
 claude plugin eval ./plugins/otel-instrumentation-skills --runs 1 --judge-model opus --trust-plugin --scaffold --allow-tools WebFetch WebSearch --no-publish --output-dir .local/evals/all
