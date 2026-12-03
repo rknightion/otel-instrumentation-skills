@@ -117,7 +117,9 @@ This skill set is independently written, but it owes a clear debt to two Apache-
 - [OllyGarden's OpenTelemetry Agent Skills](https://github.com/ollygarden/opentelemetry-agent-skills): the shape of the skill set and fourteen of the fifteen skill names follow its catalogue, as does the source-driven method of resolving versions and retrieving tagged upstream source rather than bundling facts.
 - [Dash0's Agent Skills](https://github.com/dash0hq/agent-skills): the `otel-instrumentation` skill and the signal-quality review ideas (cardinality, propagation, duplication, correlation) build on its instrumentation and pipeline review checks.
 
-No skill prose, code or generated inventory was copied from either project. [sources.lock.json](sources.lock.json) records the exact upstream commits that were inspected, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) states the relationship in full. Upstream changes are reviewed for durable improvements, not imported. Apache-2.0 is the project licence.
+No skill prose, code or generated inventory was copied from either project. [sources.lock.json](sources.lock.json) records the exact upstream commits that were inspected, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) states the relationship in full. The OTel plugin is licensed under Apache-2.0.
+
+Separately, the repository includes contributor skills from the [shared contributor kit](https://github.com/rknightion/.github). These are not part of the OTel plugin. The kit copies skills from `dzhng/skills` and includes adaptations of skills from Sentry, Matt Pocock, Grafana and `dzhng/skills`. See the [vended contributor skill notices](THIRD_PARTY_NOTICES.md#vended-contributor-skills) for the sources and licences.
 
 ## Troubleshooting
 
