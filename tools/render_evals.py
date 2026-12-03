@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Render identical native-eval scaffolds and graders from canonical corpus/fixtures."""
 
 import argparse
@@ -24,9 +23,7 @@ def outputs():
             + ")\nfor name, text in files.items():\n    Path(name).write_text(text)\n"
         )
         result[case / "fixture.sh"] = (
-            "#!/bin/bash\nset -euo pipefail\npython3 - <<'OTEL_FIXTURE'\n"
-            + code
-            + "OTEL_FIXTURE\n"
+            "#!/bin/bash\nset -euo pipefail\npython3 - <<'OTEL_FIXTURE'\n" + code + "OTEL_FIXTURE\n"
         )
         result[case / "case.yaml"] = (
             'schema_version: "1.1"\nname: '

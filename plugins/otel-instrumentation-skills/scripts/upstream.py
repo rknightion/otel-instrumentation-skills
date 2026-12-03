@@ -1,13 +1,12 @@
-#!/usr/bin/env python3
 """Bounded public upstream lookup. JSON output always includes source provenance."""
 
 import argparse
 import datetime
 import json
 import re
+import sys
 import urllib.error
 import urllib.parse
-import sys
 import urllib.request
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -66,9 +65,7 @@ def resolve(repo, ref):
 
 
 def tree(repo, commit):
-    data = get_json(
-        f"https://api.github.com/repos/{repo}/git/trees/{commit}?recursive=1"
-    )
+    data = get_json(f"https://api.github.com/repos/{repo}/git/trees/{commit}?recursive=1")
     if data.get("truncated"):
         raise ValueError("GitHub tree is truncated; use a narrower tagged checkout")
     return [x["path"] for x in data["tree"] if x["type"] == "blob"]
@@ -102,7 +99,7 @@ def snippets(content, term, context=5, limit=12):
 
 def lookup(args):
     result = {
-        "retrieved_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "retrieved_at": datetime.datetime.now(datetime.UTC).isoformat(),
         "cache": "none; live fetch",
     }
     if args.command == "package":
@@ -145,13 +142,9 @@ def lookup(args):
             }
         else:
             escaped = "".join("!" + c.lower() if c.isupper() else c for c in name)
-            if not re.fullmatch(r"[a-z0-9!./_-]+", escaped) or ".." in escaped.split(
-                "/"
-            ):
+            if not re.fullmatch(r"[a-z0-9!./_-]+", escaped) or ".." in escaped.split("/"):
                 raise ValueError("Invalid Go module")
-            suffix = (
-                "/@v/" + segment(args.version) + ".info" if args.version else "/@latest"
-            )
+            suffix = "/@v/" + segment(args.version) + ".info" if args.version else "/@latest"
             url = "https://proxy.golang.org/" + escaped + suffix
             payload = get_json(url)
         return {
@@ -199,13 +192,10 @@ def lookup(args):
     paths = [
         p
         for p in paths
-        if args.domain.casefold() in p.casefold()
-        and p.endswith((".yaml", ".yml", ".md"))
+        if args.domain.casefold() in p.casefold() and p.endswith((".yaml", ".yml", ".md"))
     ]
     if len(paths) > args.max_files:
-        raise ValueError(
-            f"{len(paths)} files match; narrow --domain (bound {args.max_files})"
-        )
+        raise ValueError(f"{len(paths)} files match; narrow --domain (bound {args.max_files})")
     matches = []
     for path in paths:
         url = f"https://raw.githubusercontent.com/{repo}/{commit}/{source_path(path)}"
@@ -227,9 +217,7 @@ def main():
         p = sub.add_parser(name)
         p.add_argument(
             "--repo",
-            default="open-telemetry/semantic-conventions"
-            if name == "semconv"
-            else None,
+            default="open-telemetry/semantic-conventions" if name == "semconv" else None,
             required=name != "semconv",
         )
         if name == "release":

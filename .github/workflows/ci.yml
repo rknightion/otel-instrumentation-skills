@@ -37,6 +37,12 @@ jobs:
       - name: Set up just
         uses: rknightion/.github/.github/actions/setup-just@bd1afed34c6e9f33f4d91b4ec90ba1ebbe6bc5b0 # v1.42.0
 
+      - name: Set up uv
+        uses: rknightion/.github/.github/actions/setup-uv@bd1afed34c6e9f33f4d91b4ec90ba1ebbe6bc5b0 # v1.42.0
+
+      - name: Install locked development dependencies
+        run: uv sync --locked
+
       - name: just check
         run: just check
 
