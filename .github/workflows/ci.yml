@@ -46,15 +46,37 @@ jobs:
       - name: just check
         run: just check
 
+  # The lines a pull request adds carry no identifier, email address, public address or credential
+  # shape. Remote pinned form: the reusable fails on any event but pull_request. Check run:
+  # `privacy-sweep / Privacy sweep`.
+  privacy-sweep:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@811bf676f938740426a100c26e336238387dfb0d # v1.47.0
+
   ci-success:
     name: ci-success
     if: always()
-    needs: [check]
+    needs: [check, privacy-sweep]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    permissions: {}
     steps:
       - name: Require just check to pass
         shell: bash
         env:
           CHECK_RESULT: ${{ needs.check.result }}
         run: test "$CHECK_RESULT" = success
+
+      - name: Require privacy-sweep on pull requests and skipped elsewhere
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PRIVACY_SWEEP_RESULT: ${{ needs.privacy-sweep.result }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            test "$PRIVACY_SWEEP_RESULT" = success
+          else
+            test "$PRIVACY_SWEEP_RESULT" = skipped
+          fi
