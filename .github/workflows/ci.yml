@@ -53,7 +53,7 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@935b50d64be47c30ac44d81831571ee35a6c76e2 # v1.48.0
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@2598123943ffb06a4cc8943d7d1cb1a9fa2bec0a # v1.48.1
 
   ci-success:
     name: ci-success
