@@ -30,10 +30,10 @@ jobs:
           python-version-file: .python-version
 
       - name: Set up just
-        uses: rknightion/.github/.github/actions/setup-just@f06dc2911dfd57732c804fd5716333e4bacd9331 # v1.48.3
+        uses: rknightion/.github/.github/actions/setup-just@760958a49b02f7889874fa65b2a1230ebdf34eb7 # v1.49.0
 
       - name: Set up uv
-        uses: rknightion/.github/.github/actions/setup-uv@f06dc2911dfd57732c804fd5716333e4bacd9331 # v1.48.3
+        uses: rknightion/.github/.github/actions/setup-uv@760958a49b02f7889874fa65b2a1230ebdf34eb7 # v1.49.0
 
       - name: Install locked development dependencies
         run: uv sync --locked
