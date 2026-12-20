@@ -41,7 +41,7 @@ def check():
     inventory = json.loads((ROOT / "skill-inventory.json").read_text())
     files = sorted((P / "skills").glob("*/SKILL.md"))
     assert {p.parent.name for p in files} == set(inventory), "Skill inventory drift"
-    assert len(files) == len(inventory) == 15
+    assert len(files) == len(inventory) == 16
     for p in files:
         text = p.read_text()
         sections = text.split("---", 2)
@@ -80,7 +80,7 @@ def check():
             assert resolved.is_relative_to(P.resolve()), f"{p}: link escapes plugin"
             assert resolved.exists(), f"{p}: missing {target}"
     corpus = json.loads((P / "evals/corpus.json").read_text())
-    assert len(corpus) >= 18 and len({c["id"] for c in corpus}) == len(corpus)
+    assert len(corpus) >= 20 and len({c["id"] for c in corpus}) == len(corpus)
     for c in corpus:
         assert set(c) == {
             "id",
@@ -101,7 +101,7 @@ def check():
             subprocess.run(["claude", "plugin", "validate", str(path)], check=True)
     else:
         print("Claude native validation: SKIP (CLI unavailable); structural checks passed")
-    print("PASS: structure, JSON, versions, links, freshness lint, scripts and 18 eval fixtures")
+    print("PASS: structure, JSON, versions, links, freshness lint, scripts and eval fixtures")
 
 
 if __name__ == "__main__":

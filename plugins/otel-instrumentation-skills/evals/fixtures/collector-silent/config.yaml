@@ -1,0 +1,24 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+processors:
+  k8sattributes:
+    auth_type: serviceAccount
+    extract:
+      metadata: [k8s.pod.name, k8s.namespace.name]
+  batch:
+    timeout: 5s
+exporters:
+  otlphttp:
+    endpoint: http://127.0.0.1:4320
+    sending_queue:
+      batch:
+        flush_timeout: 5s
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp]

@@ -5,9 +5,9 @@
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-003f40.svg)](LICENSE)
 [![Agent Plugins 1.0](https://img.shields.io/badge/spec-Agent_Plugins_1.0-003f40.svg)](docs/standards.md)
 
-Fifteen version-aware OpenTelemetry skills packaged as one portable Agent Plugin for Claude Code and Codex - one skill tree, two client catalogues.
+Sixteen version-aware OpenTelemetry skills packaged as one portable Agent Plugin for Claude Code and Codex - one skill tree, two client catalogues.
 
-OpenTelemetry changes faster than a bundled manual. This plugin stores durable workflows, decision criteria and verification procedures locally; agents inspect your project first and fetch mutable facts from authoritative upstream sources for the exact versions installed. Dedicated language skills cover Go, Python and JavaScript/TypeScript on Node.js alongside Collector, OTTL, semantic conventions, upgrades and Weaver. Java, .NET, Ruby and browser OTel are intentionally excluded. It synthesises OllyGarden's source-driven workflows with Dash0's instrumentation-quality checks, and is neither an upstream fork nor a concatenation of their Markdown.
+OpenTelemetry changes faster than a bundled manual. This plugin stores durable workflows, decision criteria and verification procedures locally; agents inspect your project first and fetch mutable facts from authoritative upstream sources for the exact versions installed. Dedicated language skills cover Go, Python and JavaScript/TypeScript on Node.js alongside Collector, OTTL, CI/CD pipelines, semantic conventions, upgrades and Weaver. Java, .NET, Ruby and browser OTel are intentionally excluded. It synthesises OllyGarden's source-driven workflows with Dash0's instrumentation-quality checks, and is neither an upstream fork nor a concatenation of their Markdown.
 
 ## Installation
 
@@ -37,7 +37,7 @@ flowchart LR
   Codex["Codex CLI"] --> CodexCat[".agents/plugins/marketplace.json"]
   ClaudeCat --> Plugin["plugins/otel-instrumentation-skills/"]
   CodexCat --> Plugin
-  Plugin --> Skills["15 SKILL.md workflows + shared/ policies"]
+  Plugin --> Skills["16 SKILL.md workflows + shared/ policies"]
   Skills --> Helper["scripts/upstream.py (stdlib Python 3.15)"]
   Helper --> Sources["Exact-ref upstream OTel repos, semconv, npm, PyPI, Go proxy"]
   Sources --> Advice["Version-pinned guidance with provenance"]
@@ -64,6 +64,7 @@ Grafana Cloud is the usual backend, with current official Grafana lookup when ba
 | `otel-collector` | Configure, review or diagnose OpenTelemetry Collector components and end-to-end pipelines against the exact distribution/version, including topology, reliability and Kubernetes. |
 | `otel-collector-builder` | Assess and build custom OpenTelemetry Collector distributions with OCB, aligned component modules, local components and reproducible CI/container builds. |
 | `otel-ottl` | Write, review or debug version-correct OTTL transformations, normalization, enrichment, routing and conversions; intentional filtering/redaction only when requested. |
+| `otel-cicd` | Instrument or troubleshoot OpenTelemetry for CI/CD pipelines: pipeline, job and step traces, TRACEPARENT context into build tools, webhook receivers, CI/CD and VCS conventions, and flush in short-lived jobs. |
 | `otel-semantic-conventions` | Resolve OpenTelemetry attribute placement, span names/kinds/status, metric conventions and compliance using a narrowly queried released semantic-convention registry. |
 | `otel-sdk-versions` | Resolve current OpenTelemetry releases and compatible version lines for Go, Python and Node packages while distinguishing installed, latest and validated versions. |
 | `otel-upgrade` | Safely upgrade OpenTelemetry dependencies, Collector distributions or instrumentation with release-note analysis, compatibility checks and before/after telemetry evidence. |
@@ -87,7 +88,7 @@ plugins/otel-instrumentation-skills/
   shared/                        source, preference, discovery and verification policies
   scripts/upstream.py            bounded public-source lookup
   scripts/upstream.sh            launcher that starts it on Python 3.15
-  evals/                         18 scenarios, graders and synthetic fixtures
+  evals/                         20 scenarios, graders and synthetic fixtures
 tools/                           renderer and checker
 tests/                           deterministic helper contract tests
 .github/workflows/ci.yml         GitHub Actions running just check
@@ -95,7 +96,7 @@ tests/                           deterministic helper contract tests
 
 ## Fresh facts
 
-Every skill begins with project discovery and shared source/observability/verification policies. Agents resolve installed package/component versions, fetch the corresponding official source and report provenance. The Python helper supports exact-ref file/tree lookup, bounded semantic-convention search, release information and individual npm/PyPI/Go package metadata. No proprietary credential is required and no cache is maintained. Output includes retrieval time, URL, requested ref/resolved commit and limitations. A failed tag never falls back silently to latest.
+Every skill begins with project discovery and shared source/observability/verification policies. Agents resolve installed package/component versions, fetch the corresponding official source and report provenance. The Python helper supports exact-ref file/tree lookup, bounded semantic-convention search, release information, module tag listing and individual npm/PyPI/Go package metadata. No proprietary credential is required and no cache is maintained. Output includes retrieval time, URL, requested ref/resolved commit and limitations. A failed tag never falls back silently to latest.
 
 See [lookup-tools.md](plugins/otel-instrumentation-skills/shared/lookup-tools.md). The semconv helper is a text-search aid, not a registry resolver. Follow referenced definitions and read the selected group. Static emission analysis is explicitly distinct from upstream specifications and runtime observations.
 
@@ -122,7 +123,7 @@ Use `just fmt` to format project Python and regenerate exports. Synthetic eval i
 
 For a full official portable-schema check, fetch the schema URL in plugin.json and validate with a JSON Schema implementation. Codex 0.155.1, the version tested in September 2026, had no separate plugin validator: native marketplace/add/list plus fresh-session loading is its integration gate. The bundled legacy plugin-creator validator requires a compatibility file and is not the validator for this portable-only Codex package.
 
-The 18 cases in [corpus.json](plugins/otel-instrumentation-skills/evals/corpus.json) have explicit pass/fail criteria. They cover Go review/upgrade, Python/Node setup, semconv, propagation, duplicate instrumentation, dimension/label hygiene, Collector/OTTL, emissions, telemetrygen, default retention, explicit sampling and browser exclusion. Fixtures intentionally contain defects; their versions are test inputs, never recommendations. The `go.mod`, `pyproject.toml` and `package.json` files under `evals/fixtures` are not dependencies of this repository, so a dependency alert or update pull request against them should be dismissed rather than applied.
+The 20 cases in [corpus.json](plugins/otel-instrumentation-skills/evals/corpus.json) have explicit pass/fail criteria. They cover Go review/upgrade, Python/Node setup, semconv, propagation, duplicate instrumentation, dimension/label hygiene, Collector/OTTL, emissions, telemetrygen, default retention, explicit sampling, CI/CD context, silently ignored Collector components and browser exclusion. Fixtures intentionally contain defects; their versions are test inputs, never recommendations. The `go.mod`, `pyproject.toml` and `package.json` files under `evals/fixtures` are not dependencies of this repository, so a dependency alert or update pull request against them should be dismissed rather than applied.
 
 Local native evals also need `uv` on PATH: the standalone scaffolds run on Python 3.15+ without loading a checkout's Python environment or configuration. This is an eval prerequisite, not a requirement for installed skills.
 
@@ -139,7 +140,7 @@ Native eval scores and their limitations are recorded in [validation.md](docs/va
 
 This skill set is independently written, but it owes a clear debt to two Apache-2.0 projects:
 
-- [OllyGarden's OpenTelemetry Agent Skills](https://github.com/ollygarden/opentelemetry-agent-skills): the shape of the skill set and fourteen of the fifteen skill names follow its catalogue, as does the source-driven method of resolving versions and retrieving tagged upstream source rather than bundling facts.
+- OllyGarden's OpenTelemetry skills ([source and licence](THIRD_PARTY_NOTICES.md#otel-plugin-design-sources)): the shape of the skill set and fifteen of the sixteen skill names follow its catalogue, as does the source-driven method of resolving versions and retrieving tagged upstream source rather than bundling facts.
 - [Dash0's Agent Skills](https://github.com/dash0hq/agent-skills): the `otel-instrumentation` skill and the signal-quality review ideas (cardinality, propagation, duplication, correlation) build on its instrumentation and pipeline review checks.
 
 No skill prose, code or generated inventory was copied from either project. [sources.lock.json](sources.lock.json) records the exact upstream commits that were inspected, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) states the relationship in full. The OTel plugin is licensed under Apache-2.0.

@@ -1,10 +1,11 @@
 {
-  "inspected_at": "2026-09-19T19:04:52.266935+00:00",
+  "inspected_at": "2026-12-20T19:13:58+00:00",
   "purpose": "Design provenance only; never runtime OTel authority",
   "sources": [
     {
       "repository": "https://github.com/ollygarden/opentelemetry-agent-skills",
-      "commit": "27c9817904ce1b4db697f443809cf2b2f169b1fe",
+      "commit": "caf3ee82bb2703218374a735e9737bad6dccc208",
+      "previous_commit": "27c9817904ce1b4db697f443809cf2b2f169b1fe",
       "license": "Apache-2.0",
       "paths": [
         "skills/",
@@ -14,7 +15,8 @@
     },
     {
       "repository": "https://github.com/dash0hq/agent-skills",
-      "commit": "b809d934546a57c740b567014f5a0c67b906ebb5",
+      "commit": "de1f0ab9f4ede91af782afa5a4aeba337c08af89",
+      "previous_commit": "b809d934546a57c740b567014f5a0c67b906ebb5",
       "license": "Apache-2.0",
       "paths": [
         "skills/",

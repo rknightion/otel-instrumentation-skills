@@ -8,7 +8,7 @@ license: Apache-2.0
 
 Read [source policy](../../shared/source-policy.md), [observability policy](../../shared/observability-policy.md), [project discovery](../../shared/project-discovery.md) and [verification policy](../../shared/verification-policy.md) before acting. These paths resolve from this SKILL.md inside the installed plugin; do not resolve them from the user's working directory. Read them once per task and reuse them across specialist skills.
 
-Inspect modules, replacements, provider setup and runtime first. Retrieve APIs and compatibility from the selected tags of the Go SDK and Go contrib repositories; resolve logging/exporter/contrib modules independently. Query current compile-time/zero-code support and declarative support only when relevant.
+Inspect modules, replacements, provider setup and runtime first. Retrieve APIs and compatibility from the selected tags of the Go SDK and Go contrib repositories; resolve logging/exporter/contrib modules independently. A module can graduate or move to another version line between releases, leaving only a short-lived compatibility module behind, so read the changelog before keeping an import path. Query current compile-time/zero-code support and declarative support only when relevant.
 
 1. Reuse existing providers and resource identity. Determine who initializes and shuts down each signal; do not add a second global SDK inside a library.
 2. Compare current automatic/contrib coverage with required HTTP, gRPC, database and messaging boundaries. Trace context through request contexts, goroutines and message envelopes; verify extraction/injection using the installed propagator APIs.

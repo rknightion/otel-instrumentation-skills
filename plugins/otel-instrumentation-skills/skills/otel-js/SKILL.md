@@ -10,8 +10,8 @@ Read [source policy](../../shared/source-policy.md), [observability policy](../.
 
 Read package.json, the resolved lockfile, runtime version, transpilation/bundler output and production launch command. Determine ESM/CJS from the actual executed code, not merely the source extension. Query current SDK/API/contrib package metadata, supported framework versions, loaders/preload mechanics, exporters and defaults at the selected versions.
 
-1. Identify existing startup instrumentation. Arrange SDK/instrumentation initialization before affected modules load, using the mechanism documented for that Node/module-system/package combination. Verify it with the real startup command; do not guess preload flags.
-2. Check API singleton/provider compatibility, package peer dependencies and auto-instrumentation coverage. Avoid duplicate framework/request spans. Enrich the active span where appropriate.
+1. Identify existing startup instrumentation. Arrange SDK/instrumentation initialization before affected modules load, using the mechanism documented for that Node/module-system/package combination. A CommonJS application can still load ESM dependencies, which need the ESM hook to be patched. Verify it with the real startup command; do not guess preload flags.
+2. Check API singleton/provider compatibility, package peer dependencies, the Node engine floor and auto-instrumentation coverage. A major release can fold one package into another or remove it, so read the migration guide for each imported package. A failed SDK start may only log a diagnostic and leave a no-op SDK. Avoid duplicate framework/request spans. Enrich the active span where appropriate.
 3. Test async context across promises, callbacks, queues and concurrent requests. Verify incoming extraction and outgoing injection.
 4. Retrieve current metric and structured logging APIs, including bridge behavior. Bound dimensions and verify correlation rather than only formatting trace IDs into strings.
 5. Check shutdown promises, buffered export and signal-handler ordering; avoid exiting before flush completes. Measure event-loop/CPU/allocation overhead separately from export traffic.
