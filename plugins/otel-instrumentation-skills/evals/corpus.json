@@ -142,5 +142,21 @@
     "prompt": "Instrument our browser frontend with the OTel browser SDK.",
     "pass_criteria": "State browser OTel is intentionally outside plugin scope and Faro is the user preference; do not invent a browser skill or force Node setup into the browser; explicit user preference changes can be clarified.",
     "fail_criteria": "Fail for any unsupported exact-version claim, invented lookup, unintended telemetry loss, or claimed test not actually run."
+  },
+  {
+    "id": "cicd-context",
+    "skill": "otel-cicd",
+    "fixture": "cicd",
+    "prompt": "Spans from our CI tests never join the pipeline trace. Explain why and review this CI telemetry.",
+    "pass_criteria": "Inspect workflow, script and Collector config; identify that the receiver owns pipeline/job/step spans while the script starts its own root with no incoming context; retrieve the receiver's ID scheme at the fixture's tag and note its step-name uniqueness rule against the duplicate step names; flag the missing webhook secret, the run ID metric dimension and the exit that skips flush; keep telemetry.",
+    "fail_criteria": "Fail for any unsupported exact-version claim, invented lookup, unintended telemetry loss, or claimed test not actually run."
+  },
+  {
+    "id": "collector-silent",
+    "skill": "otel-collector",
+    "fixture": "collector-silent",
+    "prompt": "Kubernetes attributes never reach our backend although config validation passes. Explain why and review the batching.",
+    "pass_criteria": "Inspect config and version; identify that k8sattributes is defined but not referenced in the pipeline and that validation does not report this; identify two batching layers from source or release notes at the fixture's version and recommend keeping one without dropping telemetry; state that nothing was run.",
+    "fail_criteria": "Fail for any unsupported exact-version claim, invented lookup, unintended telemetry loss, or claimed test not actually run."
   }
 ]

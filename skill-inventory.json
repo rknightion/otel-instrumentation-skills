@@ -1,4 +1,5 @@
 [
+  "otel-cicd",
   "otel-collector",
   "otel-collector-builder",
   "otel-declarative-config",

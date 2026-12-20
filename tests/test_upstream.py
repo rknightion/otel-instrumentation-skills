@@ -285,6 +285,101 @@ class LookupTests(unittest.TestCase):
         ):
             u.lookup(a)
 
+    def semconv_args(self, domain, **overrides):
+        return argparse.Namespace(
+            **{
+                "command": "semconv",
+                "repo": "open-telemetry/semantic-conventions",
+                "ref": "vtest",
+                "domain": domain,
+                "term": "needle",
+                "max_files": 30,
+                **overrides,
+            }
+        )
+
+    def searched_paths(self, paths, domain):
+        with (
+            patch.object(u, "resolve", return_value="a" * 40),
+            patch.object(u, "tree", return_value=paths),
+            patch.object(u, "fetch", return_value="needle"),
+        ):
+            return [hit["path"] for hit in u.lookup(self.semconv_args(domain))["data"]]
+
+    def test_semconv_domain_is_a_path_component_not_a_substring(self):
+        unrelated = [f"docs/mongodb-{i}/page.md" for i in range(40)]
+        wanted = ["docs/db/sql.md", "docs/registry/attributes/db.md", "model/db/spans.yaml"]
+        found = self.searched_paths([*wanted, *unrelated], "db")
+        self.assertEqual(sorted(found), wanted)
+
+    def test_semconv_domain_accepts_either_separator_and_skips_non_normative(self):
+        found = self.searched_paths(
+            [
+                "model/gen-ai/spans.yaml",
+                "docs/gen-ai/non-normative/tests/cases/case.yaml",
+                "model/openai/spans.yaml",
+            ],
+            "gen_ai",
+        )
+        self.assertEqual(found, ["model/gen-ai/spans.yaml"])
+
+    def test_semconv_domain_falls_back_to_substring(self):
+        self.assertEqual(
+            self.searched_paths(["model/aws/dynamodb-spans.yaml"], "dynamodb"),
+            ["model/aws/dynamodb-spans.yaml"],
+        )
+
+    def test_semconv_output_is_bounded_and_says_what_was_left_out(self):
+        wide = "\n".join("needle " + "x" * 2000 for _ in range(40))
+        paths = [f"docs/db/{i}.md" for i in range(20)] + ["model/db/spans.yaml"]
+        with (
+            patch.object(u, "resolve", return_value="a" * 40),
+            patch.object(u, "tree", return_value=paths),
+            patch.object(u, "fetch", return_value=wide),
+        ):
+            result = u.lookup(self.semconv_args("db"))
+        text = sum(len(s["text"]) for hit in result["data"] for s in hit["matches"])
+        self.assertLessEqual(text, u.MAX_SNIPPET_CHARS)
+        self.assertTrue(result["output_limited"])
+        self.assertEqual(len(result["data"]), len(paths), "a matching file was dropped silently")
+        self.assertEqual(result["data"][0]["path"], "model/db/spans.yaml")
+        self.assertGreater(result["data"][-1]["snippets_omitted"], 0)
+
+    def tags(self, names, prefix, limit=20):
+        a = argparse.Namespace(
+            command="tags",
+            repo="open-telemetry/opentelemetry-go-contrib",
+            prefix=prefix,
+            limit=limit,
+        )
+        refs = [{"ref": f"refs/tags/{name}"} for name in names]
+        with patch.object(u, "get_json", return_value=refs) as get:
+            result = u.lookup(a)
+        return result, get.call_args.args[0]
+
+    def test_tags_are_ordered_by_version_not_by_text(self):
+        result, url = self.tags(
+            ["otelconf/v0.10.0", "otelconf/v0.27.0", "otelconf/v0.9.0"], "otelconf/v"
+        )
+        self.assertEqual(
+            [t["tag"] for t in result["tags"]],
+            ["otelconf/v0.27.0", "otelconf/v0.10.0", "otelconf/v0.9.0"],
+        )
+        self.assertIn("matching-refs/tags/otelconf/v", url)
+
+    def test_tags_mark_prereleases_and_rank_them_below_the_release(self):
+        result, _ = self.tags(["v1.47.0-rc.1", "v1.47.0", "v1.46.0", "v0.67b2"], "v")
+        self.assertEqual(
+            [(t["tag"], t["prerelease"]) for t in result["tags"]],
+            [("v1.47.0", False), ("v1.47.0-rc.1", True), ("v1.46.0", False), ("v0.67b2", True)],
+        )
+
+    def test_tags_report_truncation_and_reject_an_unknown_prefix(self):
+        result, _ = self.tags(["v1.0.0", "v1.1.0", "v1.2.0"], "v", limit=2)
+        self.assertEqual((len(result["tags"]), result["total"], result["limited"]), (2, 3, True))
+        with self.assertRaises(ValueError):
+            self.tags([], "missing/v")
+
 
 if __name__ == "__main__":
     unittest.main()

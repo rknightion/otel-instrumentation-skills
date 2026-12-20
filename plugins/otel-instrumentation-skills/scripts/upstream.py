@@ -10,6 +10,7 @@ import urllib.parse
 import urllib.request
 
 MAX_BYTES = 8 * 1024 * 1024
+MAX_SNIPPET_CHARS = 30_000
 
 
 def require_python(version=sys.version_info):
@@ -97,6 +98,53 @@ def snippets(content, term, context=5, limit=12):
     }
 
 
+def domain_paths(paths, domain):
+    """Files whose directory or file name is the domain; substring only when none is."""
+
+    def names(path):
+        return path.casefold().replace("_", "-").rsplit(".", 1)[0].split("/")
+
+    wanted = domain.casefold().replace("_", "-")
+    paths = [
+        p for p in paths if p.endswith((".yaml", ".yml", ".md")) and "non-normative" not in names(p)
+    ]
+    exact = [p for p in paths if wanted in names(p)]
+    selected = exact or [p for p in paths if wanted in "/".join(names(p))]
+    # The model is the definition; docs are rendered from it.
+    return sorted(selected, key=lambda p: (not p.startswith("model/"), p))
+
+
+def bound_output(entries, budget):
+    """Spend one character budget in order; report, never hide, what did not fit."""
+    limited = False
+    for entry in entries:
+        kept = []
+        for snippet in entry["matches"]:
+            if len(snippet["text"]) > budget:
+                budget = 0
+                break
+            budget -= len(snippet["text"])
+            kept.append(snippet)
+        entry["snippets_omitted"] = len(entry["matches"]) - len(kept)
+        entry["matches"] = kept
+        limited = limited or entry["snippets_omitted"] > 0
+    return limited
+
+
+def version_key(tag, prefix):
+    """Order by numeric version, with a prerelease below the release it precedes."""
+    found = re.search(r"(\d+(?:\.\d+)*)(.*)", tag.removeprefix(prefix))
+    if not found:
+        return ((), 0, "", ())
+    suffix = found[2]
+    return (
+        tuple(int(n) for n in found[1].split(".")),
+        int(not suffix),
+        re.sub(r"\d+", "", suffix),
+        tuple(int(n) for n in re.findall(r"\d+", suffix)),
+    )
+
+
 def lookup(args):
     result = {
         "retrieved_at": datetime.datetime.now(datetime.UTC).isoformat(),
@@ -168,6 +216,25 @@ def lookup(args):
             },
             "limitation": "Repository release is not every independent package/module release",
         }
+    if args.command == "tags":
+        prefix = args.prefix
+        url = f"https://api.github.com/repos/{repo}/git/matching-refs/tags/{source_path(prefix)}"
+        names = [x["ref"].removeprefix("refs/tags/") for x in get_json(url)]
+        if not names:
+            raise ValueError(f"No tag in {repo} starts with {prefix}")
+        names.sort(key=lambda name: version_key(name, prefix), reverse=True)
+        return {
+            **result,
+            "source": url,
+            "repository": repo,
+            "tags": [
+                {"tag": name, "prerelease": version_key(name, prefix)[1] == 0}
+                for name in names[: args.limit]
+            ],
+            "total": len(names),
+            "limited": len(names) > args.limit,
+            "limitation": "A tag proves neither a published artifact nor compatibility",
+        }
     commit = resolve(repo, args.ref)
     result.update(repository=repo, requested_ref=args.ref, commit=commit)
     if args.command == "file":
@@ -189,22 +256,22 @@ def lookup(args):
             "limited": len(selected) > args.limit,
         }
     # Caller selects a narrow domain before content search. Ref is required, never silently latest.
-    paths = [
-        p
-        for p in paths
-        if args.domain.casefold() in p.casefold() and p.endswith((".yaml", ".yml", ".md"))
-    ]
+    paths = domain_paths(paths, args.domain)
     if len(paths) > args.max_files:
-        raise ValueError(f"{len(paths)} files match; narrow --domain (bound {args.max_files})")
+        raise ValueError(
+            f"{len(paths)} files match; narrow --domain or raise --max-files (bound {args.max_files})"
+        )
     matches = []
     for path in paths:
         url = f"https://raw.githubusercontent.com/{repo}/{commit}/{source_path(path)}"
         hits = snippets(fetch(url), args.term)
         if hits["matches"]:
             matches.append({"source": url, "path": path, **hits})
+    limited = bound_output(matches, MAX_SNIPPET_CHARS)
     return {
         **result,
         "files_searched": len(paths),
+        "output_limited": limited,
         "data": matches,
         "limitation": "Bounded text lookup. Follow referenced definitions and read group context before applying.",
     }
@@ -213,7 +280,7 @@ def lookup(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ["release", "file", "tree", "semconv"]:
+    for name in ["release", "tags", "file", "tree", "semconv"]:
         p = sub.add_parser(name)
         p.add_argument(
             "--repo",
@@ -222,6 +289,9 @@ def main():
         )
         if name == "release":
             p.add_argument("--tag")
+        elif name == "tags":
+            p.add_argument("--prefix", required=True)
+            p.add_argument("--limit", type=int, default=20)
         else:
             p.add_argument("--ref", required=True)
         if name == "file":
@@ -233,7 +303,7 @@ def main():
         if name == "semconv":
             p.add_argument("--domain", required=True)
             p.add_argument("--term", required=True)
-            p.add_argument("--max-files", type=int, default=30)
+            p.add_argument("--max-files", type=int, default=60)
     p = sub.add_parser("package")
     p.add_argument("ecosystem", choices=["go", "pypi", "npm"])
     p.add_argument("name")

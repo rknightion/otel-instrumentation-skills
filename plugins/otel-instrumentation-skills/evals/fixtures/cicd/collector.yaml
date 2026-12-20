@@ -1,0 +1,21 @@
+receivers:
+  github:
+    webhook:
+      endpoint: 0.0.0.0:19418
+      path: /events
+      service_name: github-actions
+    scrapers:
+      scraper:
+        github_org: example
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+exporters:
+  debug:
+    verbosity: detailed
+service:
+  pipelines:
+    traces:
+      receivers: [github, otlp]
+      exporters: [debug]

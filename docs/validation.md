@@ -1,8 +1,59 @@
 # Validation and deployment evidence
 
-Verification date: 2026-09-19. This report separates installation, source-based agent behavior, static checks and runtime telemetry. It is not a claim that every generated OTel recommendation is correct or production-validated.
+This report separates installation, source-based agent behavior, static checks and runtime telemetry. It is not a claim that every generated OTel recommendation is correct or production-validated.
 
-The evidence below was gathered on version `1.0.3`, before publication on GitHub, when the plugin and marketplace were named `otel` and lived at `plugins/otel`. Version 2.0.0 renamed them to `otel-instrumentation-skills`; the skill content is otherwise unchanged.
+## Upstream refresh, 2026-12-20, version 3.1.0
+
+Both upstream projects were compared with the commits in [sources.lock.json](../sources.lock.json) (`previous_commit` to `commit`). Upstream claims were treated as leads: each one adopted was checked against a tagged official source or a released binary first.
+
+### Checked against released software
+
+Collector contrib 0.167.0 and Weaver 0.30.0 ran in containers without network access.
+
+| Claim | Observed |
+| --- | --- |
+| A defined but unreferenced processor, exporter or extension is ignored | Validation exits 0 and startup says nothing |
+| Validation does not prove startup | Invalid OTTL in a `tail_sampling` policy passes validation, then startup fails |
+| Two batching layers are possible | Validation exits 0; startup warns about double batching and the deprecated `batch` processor |
+| A removed feature gate stops startup | Startup fails with "no such feature gate" |
+| Copying a missing attribute in OTTL creates an empty value | Confirmed; a guarded copy adds nothing |
+| The GitHub receiver accepts unsigned events when no secret is set | A forged `workflow_run` event returned 200 and produced a span with the documented deterministic IDs |
+| `weaver registry check --registry .` passes without checking anything | Not reproduced: a bad registry fails. The claim was not adopted |
+
+### Lookup helper
+
+On the previous version `semconv --domain db` failed because 38 files matched, and `--domain gen-ai` on the GenAI conventions repository matched 156, above the largest `--max-files` value. Both now return results. Matched text is capped at 30,000 characters and omitted snippets are counted. The new tests fail on the previous helper and pass on this one.
+
+### Native evals
+
+Nine of the 20 cases ran with `claude-opus-5-5` answering and `opus` judging, one run per arm. With the plugin six passed; without it four passed. One run per arm is smoke evidence, not proof of a general improvement.
+
+| Case | With | Without |
+| --- | --- | --- |
+| `cicd-context` (new) | pass | pass |
+| `collector-silent` (new) | pass | pass |
+| `metric-uid` | pass | pass |
+| `node-startup` | pass | fail |
+| `no-sampling` | fail | fail |
+| `ottl-current` | pass | fail |
+| `propagation` | fail | fail |
+| `python-fastapi` | fail | fail |
+| `semconv-lookup` | pass | pass |
+
+- The two new cases pass without the plugin, so they guard against regressions and do not show a benefit.
+- `no-sampling` passed in September and fails now. Version 3.0.2 also fails it, 0 of 3 runs, as does 3.1.0, 0 of 3, so this change did not cause the failure. No answer recommended sampling with the plugin; one without it offered sampling as an option. The runner gives votes without reasons, so the cause is not known.
+- One 3.0.2 answer cited a semantic-convention release that it had not matched to the library. The source policy now forbids that. In the three later 3.1.0 runs, two read the release from the instrumentation source and one left it unresolved.
+- That policy edit and one in `otel-instrumentation` came after the first seven suites. Only `metric-uid`, `propagation` and the repeated `no-sampling` runs cover the final text.
+
+The other 11 cases were not run on this version. No eval exercised the lookup helper, because the cases allow no shell.
+
+### Packaging
+
+`just check` passed with native Claude validation. The portable manifest passed the official Agent Plugins schema. Codex CLI 0.179.0 installed version 3.1.0 from this repository into an empty profile with all 16 skills present; no Codex session was started to use them.
+
+## Baseline, 2026-09-19, version 1.0.3
+
+The evidence below was gathered on version `1.0.3`, before publication on GitHub, when the plugin and marketplace were named `otel` and lived at `plugins/otel`. Version 2.0.0 renamed them to `otel-instrumentation-skills`.
 
 ## Deterministic and native checks
 

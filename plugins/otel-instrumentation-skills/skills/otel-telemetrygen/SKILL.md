@@ -8,7 +8,7 @@ license: Apache-2.0
 
 Read [source policy](../../shared/source-policy.md), [observability policy](../../shared/observability-policy.md), [project discovery](../../shared/project-discovery.md) and [verification policy](../../shared/verification-policy.md) before acting. These paths resolve from this SKILL.md inside the installed plugin; do not resolve them from the user's working directory. Read them once per task and reuse them across specialist skills.
 
-Locate the installed binary or selected release artifact and capture its version and top-level help. Inspect signal-specific help before emitting any command. If no binary is available, retrieve tagged official command source and mark the command unexecuted; never invent flags.
+Locate the installed binary or selected release artifact and capture its version and top-level help. Inspect signal-specific help before emitting any command. Binary, container image and Go module may not all exist for one release, so check the one you plan to use. If no binary is available, retrieve tagged official command source and mark the command unexecuted; never invent flags.
 
 Source: https://github.com/open-telemetry/opentelemetry-collector-contrib . Discover the tool path in that tag. Confirm transport, endpoint/TLS, signal, rate/count/duration and attribute controls against that help. Set a finite test budget and local/authorized sink; load testing production needs explicit target authority.
 

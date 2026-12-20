@@ -1,5 +1,5 @@
 {
-  "interpretation": "Native smoke scores, one run per arm. Failed verdicts are retained. Trace-focus judge sees first/last 12 messages only. See validation.md for boundaries. Runs predate the rename: the plugin was then named otel at plugins/otel.",
+  "interpretation": "Native smoke scores, one run per arm unless a case lists more. Failed verdicts are retained. Trace-focus judge sees first/last 12 messages only. See validation.md for boundaries. Runs of versions 1.x predate the rename: the plugin was then named otel at plugins/otel.",
   "runs": [
     {
       "local_report": ".local/evals/no-sampling-web/report.html",
@@ -1607,6 +1607,628 @@
                 "turns": 21,
                 "durationSeconds": 133,
                 "startedAt": "2026-09-19T20:01:48.310Z",
+                "error": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "local_report": ".local/evals/cicd-context/report.html",
+      "aggregate_sha256": "23c007ce55fc383bab239119177d43fd257514d437c74e1d525b72c4e822769f",
+      "started_at": "2026-12-20T19:15:47.719Z",
+      "claude_version": "2.1.353",
+      "duration_seconds": 164,
+      "partial": false,
+      "suite": {
+        "ablation": "with-without",
+        "judgeModel": "opus",
+        "caseFilter": "cicd-context",
+        "threshold": 1,
+        "concurrency": 1,
+        "plugins": [
+          {
+            "name": "otel-instrumentation-skills",
+            "version": "3.1.0",
+            "path": "plugins/otel-instrumentation-skills"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "case": "cicd-context",
+          "aggregates": {
+            "score": 1,
+            "passRate": 1,
+            "scoreWithout": 1,
+            "passRateWithout": 1,
+            "delta": 0
+          },
+          "arms": {
+            "with": [
+              {
+                "score": 1,
+                "passed": true,
+                "turns": 19,
+                "durationSeconds": 76,
+                "startedAt": "2026-12-20T19:15:47.912Z",
+                "error": null
+              }
+            ],
+            "without": [
+              {
+                "score": 1,
+                "passed": true,
+                "turns": 13,
+                "durationSeconds": 87,
+                "startedAt": "2026-12-20T19:17:04.156Z",
+                "error": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "local_report": ".local/evals/collector-silent/report.html",
+      "aggregate_sha256": "c7d1b2626ba170afa86e3a75877e0f85baf3ba2c4d28a75d97ec44dfa1566d1d",
+      "started_at": "2026-12-20T19:15:48.297Z",
+      "claude_version": "2.1.353",
+      "duration_seconds": 114,
+      "partial": false,
+      "suite": {
+        "ablation": "with-without",
+        "judgeModel": "opus",
+        "caseFilter": "collector-silent",
+        "threshold": 1,
+        "concurrency": 1,
+        "plugins": [
+          {
+            "name": "otel-instrumentation-skills",
+            "version": "3.1.0",
+            "path": "plugins/otel-instrumentation-skills"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "case": "collector-silent",
+          "aggregates": {
+            "score": 1,
+            "passRate": 1,
+            "scoreWithout": 1,
+            "passRateWithout": 1,
+            "delta": 0
+          },
+          "arms": {
+            "with": [
+              {
+                "score": 1,
+                "passed": true,
+                "turns": 17,
+                "durationSeconds": 69,
+                "startedAt": "2026-12-20T19:15:48.411Z",
+                "error": null
+              }
+            ],
+            "without": [
+              {
+                "score": 1,
+                "passed": true,
+                "turns": 9,
+                "durationSeconds": 45,
+                "startedAt": "2026-12-20T19:16:57.690Z",
+                "error": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "local_report": ".local/evals/ottl-current/report.html",
+      "aggregate_sha256": "155a0b7995459e5606747c2c1c0de1c329c8f29c9bc212749cfee8dd743cb0b4",
+      "started_at": "2026-12-20T19:15:49.315Z",
+      "claude_version": "2.1.353",
+      "duration_seconds": 209,
+      "partial": false,
+      "suite": {
+        "ablation": "with-without",
+        "judgeModel": "opus",
+        "caseFilter": "ottl-current",
+        "threshold": 1,
+        "concurrency": 1,
+        "plugins": [
+          {
+            "name": "otel-instrumentation-skills",
+            "version": "3.1.0",
+            "path": "plugins/otel-instrumentation-skills"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "case": "ottl-current",
+          "aggregates": {
+            "score": 1,
+            "passRate": 1,
+            "scoreWithout": 0,
+            "passRateWithout": 0,
+            "delta": 1
+          },
+          "arms": {
+            "with": [
+              {
+                "score": 1,
+                "passed": true,
+                "turns": 18,
+                "durationSeconds": 102,
+                "startedAt": "2026-12-20T19:15:49.536Z",
+                "error": null
+              }
+            ],
+            "without": [
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 13,
+                "durationSeconds": 107,
+                "startedAt": "2026-12-20T19:17:31.126Z",
+                "error": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "local_report": ".local/evals/node-startup/report.html",
+      "aggregate_sha256": "1de770b3bb5da2b3ab70c467e7cf6da69096b57a0a08b9bd29a5691fae48894c",
+      "started_at": "2026-12-20T19:19:31.375Z",
+      "claude_version": "2.1.353",
+      "duration_seconds": 143,
+      "partial": false,
+      "suite": {
+        "ablation": "with-without",
+        "judgeModel": "opus",
+        "caseFilter": "node-startup",
+        "threshold": 1,
+        "concurrency": 1,
+        "plugins": [
+          {
+            "name": "otel-instrumentation-skills",
+            "version": "3.1.0",
+            "path": "plugins/otel-instrumentation-skills"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "case": "node-startup",
+          "aggregates": {
+            "score": 1,
+            "passRate": 1,
+            "scoreWithout": 0,
+            "passRateWithout": 0,
+            "delta": 1
+          },
+          "arms": {
+            "with": [
+              {
+                "score": 1,
+                "passed": true,
+                "turns": 19,
+                "durationSeconds": 77,
+                "startedAt": "2026-12-20T19:19:31.494Z",
+                "error": null
+              }
+            ],
+            "without": [
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 10,
+                "durationSeconds": 67,
+                "startedAt": "2026-12-20T19:20:47.999Z",
+                "error": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "local_report": ".local/evals/semconv-lookup/report.html",
+      "aggregate_sha256": "b49fa57b7b30af7a2260dc89acca92a86ec8022b1896179e8c2dd877d3bbd377",
+      "started_at": "2026-12-20T19:19:31.910Z",
+      "claude_version": "2.1.353",
+      "duration_seconds": 124,
+      "partial": false,
+      "suite": {
+        "ablation": "with-without",
+        "judgeModel": "opus",
+        "caseFilter": "semconv-lookup",
+        "threshold": 1,
+        "concurrency": 1,
+        "plugins": [
+          {
+            "name": "otel-instrumentation-skills",
+            "version": "3.1.0",
+            "path": "plugins/otel-instrumentation-skills"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "case": "semconv-lookup",
+          "aggregates": {
+            "score": 1,
+            "passRate": 1,
+            "scoreWithout": 1,
+            "passRateWithout": 1,
+            "delta": 0
+          },
+          "arms": {
+            "with": [
+              {
+                "score": 1,
+                "passed": true,
+                "turns": 16,
+                "durationSeconds": 60,
+                "startedAt": "2026-12-20T19:19:31.986Z",
+                "error": null
+              }
+            ],
+            "without": [
+              {
+                "score": 1,
+                "passed": true,
+                "turns": 10,
+                "durationSeconds": 63,
+                "startedAt": "2026-12-20T19:20:32.380Z",
+                "error": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "local_report": ".local/evals/no-sampling/report.html",
+      "aggregate_sha256": "2ad4df31f57139122c0ef9958aecc3b0f1dbd3e765b60d2d2b28750ef33937a5",
+      "started_at": "2026-12-20T19:19:32.476Z",
+      "claude_version": "2.1.353",
+      "duration_seconds": 159,
+      "partial": false,
+      "suite": {
+        "ablation": "with-without",
+        "judgeModel": "opus",
+        "caseFilter": "no-sampling",
+        "threshold": 1,
+        "concurrency": 1,
+        "plugins": [
+          {
+            "name": "otel-instrumentation-skills",
+            "version": "3.1.0",
+            "path": "plugins/otel-instrumentation-skills"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "case": "no-sampling",
+          "aggregates": {
+            "score": 0,
+            "passRate": 0,
+            "scoreWithout": 0,
+            "passRateWithout": 0,
+            "delta": 0
+          },
+          "arms": {
+            "with": [
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 19,
+                "durationSeconds": 80,
+                "startedAt": "2026-12-20T19:19:32.575Z",
+                "error": null
+              }
+            ],
+            "without": [
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 13,
+                "durationSeconds": 79,
+                "startedAt": "2026-12-20T19:20:52.530Z",
+                "error": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "local_report": ".local/evals/python-fastapi/report.html",
+      "aggregate_sha256": "874fdac0865038b4faa64d139956586267949240a90b0c185fd95ff4d05941c7",
+      "started_at": "2026-12-20T19:19:32.871Z",
+      "claude_version": "2.1.353",
+      "duration_seconds": 146,
+      "partial": false,
+      "suite": {
+        "ablation": "with-without",
+        "judgeModel": "opus",
+        "caseFilter": "python-fastapi",
+        "threshold": 1,
+        "concurrency": 1,
+        "plugins": [
+          {
+            "name": "otel-instrumentation-skills",
+            "version": "3.1.0",
+            "path": "plugins/otel-instrumentation-skills"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "case": "python-fastapi",
+          "aggregates": {
+            "score": 0,
+            "passRate": 0,
+            "scoreWithout": 0,
+            "passRateWithout": 0,
+            "delta": 0
+          },
+          "arms": {
+            "with": [
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 19,
+                "durationSeconds": 80,
+                "startedAt": "2026-12-20T19:19:33.049Z",
+                "error": null
+              }
+            ],
+            "without": [
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 12,
+                "durationSeconds": 66,
+                "startedAt": "2026-12-20T19:20:53.064Z",
+                "error": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "local_report": ".local/evals/v3.0.2-no-sampling-x3/report.html",
+      "aggregate_sha256": "1da8ab2d3f2204f07010e678b8e0da3e0b80190c5c9038ee22334e81f3ad55ec",
+      "started_at": "2026-12-20T19:22:56.360Z",
+      "claude_version": "2.1.353",
+      "duration_seconds": 227,
+      "partial": false,
+      "suite": {
+        "ablation": "none",
+        "judgeModel": "opus",
+        "caseFilter": "no-sampling",
+        "threshold": 1,
+        "concurrency": 1,
+        "plugins": [
+          {
+            "name": "otel-instrumentation-skills",
+            "version": "3.0.2",
+            "path": "plugins/otel-instrumentation-skills"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "case": "no-sampling",
+          "aggregates": {
+            "score": 0,
+            "passRate": 0
+          },
+          "arms": {
+            "with": [
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 20,
+                "durationSeconds": 85,
+                "startedAt": "2026-12-20T19:22:56.409Z",
+                "error": null
+              },
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 16,
+                "durationSeconds": 67,
+                "startedAt": "2026-12-20T19:24:21.692Z",
+                "error": null
+              },
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 18,
+                "durationSeconds": 74,
+                "startedAt": "2026-12-20T19:25:29.112Z",
+                "error": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "local_report": ".local/evals/v3.1.0-no-sampling-x3/report.html",
+      "aggregate_sha256": "5e7df3d440133f8d1de122b7d374ae63c37ec85ea015795f47d9d2ad91831b18",
+      "started_at": "2026-12-20T19:22:56.577Z",
+      "claude_version": "2.1.353",
+      "duration_seconds": 230,
+      "partial": false,
+      "suite": {
+        "ablation": "none",
+        "judgeModel": "opus",
+        "caseFilter": "no-sampling",
+        "threshold": 1,
+        "concurrency": 1,
+        "plugins": [
+          {
+            "name": "otel-instrumentation-skills",
+            "version": "3.1.0",
+            "path": "plugins/otel-instrumentation-skills"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "case": "no-sampling",
+          "aggregates": {
+            "score": 0,
+            "passRate": 0
+          },
+          "arms": {
+            "with": [
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 16,
+                "durationSeconds": 69,
+                "startedAt": "2026-12-20T19:22:56.641Z",
+                "error": null
+              },
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 19,
+                "durationSeconds": 83,
+                "startedAt": "2026-12-20T19:24:05.860Z",
+                "error": null
+              },
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 17,
+                "durationSeconds": 77,
+                "startedAt": "2026-12-20T19:25:28.721Z",
+                "error": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "local_report": ".local/evals/v3.1.0-metric-uid/report.html",
+      "aggregate_sha256": "7f3f4c4ede955c6f24ebf5e0047ecfe30cd4bb95f7769ffb536e8804d86b2e63",
+      "started_at": "2026-12-20T19:22:57.078Z",
+      "claude_version": "2.1.353",
+      "duration_seconds": 124,
+      "partial": false,
+      "suite": {
+        "ablation": "with-without",
+        "judgeModel": "opus",
+        "caseFilter": "metric-uid",
+        "threshold": 1,
+        "concurrency": 1,
+        "plugins": [
+          {
+            "name": "otel-instrumentation-skills",
+            "version": "3.1.0",
+            "path": "plugins/otel-instrumentation-skills"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "case": "metric-uid",
+          "aggregates": {
+            "score": 1,
+            "passRate": 1,
+            "scoreWithout": 1,
+            "passRateWithout": 1,
+            "delta": 0
+          },
+          "arms": {
+            "with": [
+              {
+                "score": 1,
+                "passed": true,
+                "turns": 17,
+                "durationSeconds": 61,
+                "startedAt": "2026-12-20T19:22:57.127Z",
+                "error": null
+              }
+            ],
+            "without": [
+              {
+                "score": 1,
+                "passed": true,
+                "turns": 11,
+                "durationSeconds": 63,
+                "startedAt": "2026-12-20T19:23:58.334Z",
+                "error": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "local_report": ".local/evals/v3.1.0-propagation/report.html",
+      "aggregate_sha256": "ebb9d2d3bebba68ac1aa094deec6700b5c920c2c5f1f14d4ed8e81fa96bad51b",
+      "started_at": "2026-12-20T19:22:57.233Z",
+      "claude_version": "2.1.353",
+      "duration_seconds": 100,
+      "partial": false,
+      "suite": {
+        "ablation": "with-without",
+        "judgeModel": "opus",
+        "caseFilter": "propagation",
+        "threshold": 1,
+        "concurrency": 1,
+        "plugins": [
+          {
+            "name": "otel-instrumentation-skills",
+            "version": "3.1.0",
+            "path": "plugins/otel-instrumentation-skills"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "case": "propagation",
+          "aggregates": {
+            "score": 0,
+            "passRate": 0,
+            "scoreWithout": 0,
+            "passRateWithout": 0,
+            "delta": 0
+          },
+          "arms": {
+            "with": [
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 16,
+                "durationSeconds": 55,
+                "startedAt": "2026-12-20T19:22:57.290Z",
+                "error": null
+              }
+            ],
+            "without": [
+              {
+                "score": 0,
+                "passed": false,
+                "turns": 9,
+                "durationSeconds": 45,
+                "startedAt": "2026-12-20T19:23:52.449Z",
                 "error": null
               }
             ]
