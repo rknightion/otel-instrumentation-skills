@@ -1,8 +1,49 @@
-# otel-instrumentation-skills
+# otel-instrumentation-skills - OpenTelemetry skills for Claude Code and Codex
 
-OpenTelemetry skills for Claude Code and Codex. One plugin, one skill tree, two client catalogs.
+[![CI](https://github.com/rknightion/otel-instrumentation-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/rknightion/otel-instrumentation-skills/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/rknightion/otel-instrumentation-skills/badge)](https://scorecard.dev/viewer/?uri=github.com/rknightion/otel-instrumentation-skills)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-003f40.svg)](LICENSE)
+[![Agent Plugins 1.0](https://img.shields.io/badge/spec-Agent_Plugins_1.0-003f40.svg)](docs/standards.md)
 
-OpenTelemetry changes faster than a bundled manual. This plugin stores durable workflows, decision criteria and verification procedures; agents retrieve mutable facts from authoritative sources for the exact version in the project. It synthesizes OllyGarden's source-driven workflows with Dash0's useful instrumentation-quality checks. It is neither an upstream fork nor a concatenation of their Markdown.
+Fifteen version-aware OpenTelemetry skills packaged as one portable Agent Plugin for Claude Code and Codex - one skill tree, two client catalogues.
+
+OpenTelemetry changes faster than a bundled manual. This plugin stores durable workflows, decision criteria and verification procedures locally; agents inspect your project first and fetch mutable facts from authoritative upstream sources for the exact versions installed. Dedicated language skills cover Go, Python and JavaScript/TypeScript on Node.js alongside Collector, OTTL, semantic conventions, upgrades and Weaver. Java, .NET, Ruby and browser OTel are intentionally excluded. It synthesises OllyGarden's source-driven workflows with Dash0's instrumentation-quality checks, and is neither an upstream fork nor a concatenation of their Markdown.
+
+## Installation
+
+Prerequisites: a current Claude Code or Codex CLI, Git and Python 3.15+ (the installed lookup helper uses only the Python standard library). The helper starts through `scripts/upstream.sh`, which uses `python3.15` on PATH, then Homebrew, then a 3.15 that uv resolves from a neutral directory (never from the current project). On a machine with none of those it exits 1 with install instructions; the skills then report the helper as unavailable and fall back to tagged source and official docs.
+
+Claude Code:
+
+```sh
+claude plugin marketplace add rknightion/otel-instrumentation-skills
+claude plugin install otel-instrumentation-skills@otel-instrumentation-skills --scope user
+```
+
+Codex:
+
+```sh
+codex plugin marketplace add rknightion/otel-instrumentation-skills
+codex plugin add otel-instrumentation-skills@otel-instrumentation-skills
+```
+
+The marketplace and plugin are both named `otel-instrumentation-skills`. Restart sessions after installation. Claude invokes `/otel-instrumentation-skills:otel-go`; Codex can discover and invoke `otel-go` from the plugin. Read the loaded skill before using its shared references.
+
+## How it works
+
+```mermaid
+flowchart LR
+  Claude["Claude Code"] --> ClaudeCat[".claude-plugin/marketplace.json"]
+  Codex["Codex CLI"] --> CodexCat[".agents/plugins/marketplace.json"]
+  ClaudeCat --> Plugin["plugins/otel-instrumentation-skills/"]
+  CodexCat --> Plugin
+  Plugin --> Skills["15 SKILL.md workflows + shared/ policies"]
+  Skills --> Helper["scripts/upstream.py (stdlib Python 3.15)"]
+  Helper --> Sources["Exact-ref upstream OTel repos, semconv, npm, PyPI, Go proxy"]
+  Sources --> Advice["Version-pinned guidance with provenance"]
+```
+
+Both catalogues resolve the same `./plugins/otel-instrumentation-skills`. Codex reads the portable manifest directly; Claude reads its generated compatibility manifest. Shared links stay inside the plugin root and survive native caching. Packaging evidence and official references are in [standards.md](docs/standards.md).
 
 ## Design
 
@@ -52,33 +93,11 @@ tests/                           deterministic helper contract tests
 .github/workflows/ci.yml         GitHub Actions running just check
 ```
 
-Both catalogs resolve the same `./plugins/otel-instrumentation-skills`. Codex reads the portable manifest directly; Claude reads its generated compatibility manifest. Shared links stay inside the plugin root and survive native caching. Packaging evidence and official references are in [standards.md](docs/standards.md).
-
 ## Fresh facts
 
 Every skill begins with project discovery and shared source/observability/verification policies. Agents resolve installed package/component versions, fetch the corresponding official source and report provenance. The Python helper supports exact-ref file/tree lookup, bounded semantic-convention search, release information and individual npm/PyPI/Go package metadata. No proprietary credential is required and no cache is maintained. Output includes retrieval time, URL, requested ref/resolved commit and limitations. A failed tag never falls back silently to latest.
 
 See [lookup-tools.md](plugins/otel-instrumentation-skills/shared/lookup-tools.md). The semconv helper is a text-search aid, not a registry resolver. Follow referenced definitions and read the selected group. Static emission analysis is explicitly distinct from upstream specifications and runtime observations.
-
-## Installation
-
-Prerequisites: a current Claude Code or Codex CLI, Git and Python 3.15+ (the installed lookup helper uses only the Python standard library). The helper starts through `scripts/upstream.sh`, which uses `python3.15` on PATH, then Homebrew, then a 3.15 that uv resolves from a neutral directory (never from the current project). On a machine with none of those it exits 1 with install instructions; the skills then report the helper as unavailable and fall back to tagged source and official docs.
-
-Claude Code:
-
-```sh
-claude plugin marketplace add rknightion/otel-instrumentation-skills
-claude plugin install otel-instrumentation-skills@otel-instrumentation-skills --scope user
-```
-
-Codex:
-
-```sh
-codex plugin marketplace add rknightion/otel-instrumentation-skills
-codex plugin add otel-instrumentation-skills@otel-instrumentation-skills
-```
-
-The marketplace and plugin are both named `otel-instrumentation-skills`. Restart sessions after installation. Claude invokes `/otel-instrumentation-skills:otel-go`; Codex can discover and invoke `otel-go` from the plugin. Read the loaded skill before using its shared references.
 
 ## Updates and versioning
 
