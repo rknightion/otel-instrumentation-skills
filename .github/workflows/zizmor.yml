@@ -11,4 +11,4 @@ jobs:
       contents: read
       security-events: write # uploads zizmor SARIF results
       actions: read # reads workflow metadata for the SARIF upload
-    uses: rknightion/.github/.github/workflows/zizmor.yml@d77e9ced8e497ff64e7bdcf095d76fbab1ca97be # v1.56.0
+    uses: rknightion/.github/.github/workflows/zizmor.yml@81621dda098024bcc3b8ef6045fe8117327520ba # v1.58.0
