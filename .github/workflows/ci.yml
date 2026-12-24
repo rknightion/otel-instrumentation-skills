@@ -30,10 +30,10 @@ jobs:
           python-version-file: .python-version
 
       - name: Set up just
-        uses: rknightion/.github/.github/actions/setup-just@48053f28285f785efb61965a7dbb265e4cc76e90 # v1.64.4
+        uses: rknightion/.github/.github/actions/setup-just@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
 
       - name: Set up uv
-        uses: rknightion/.github/.github/actions/setup-uv@48053f28285f785efb61965a7dbb265e4cc76e90 # v1.64.4
+        uses: rknightion/.github/.github/actions/setup-uv@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
 
       - name: Install locked development dependencies
         run: uv sync --locked
@@ -53,7 +53,7 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@48053f28285f785efb61965a7dbb265e4cc76e90 # v1.64.4
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
 
   ci-success:
     name: ci-success
