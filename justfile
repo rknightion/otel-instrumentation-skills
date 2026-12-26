@@ -24,9 +24,10 @@ fmt-check:
     {{ py }} tools/render_manifests.py --check
     {{ py }} tools/render_evals.py --check
 
-# Lint Python and validate structure, freshness policy and executable helpers.
+# Lint Python and shell, and validate structure, freshness policy and executable helpers.
 [group('check')]
 lint:
+    shellcheck plugins/otel-instrumentation-skills/scripts/upstream.sh plugins/otel-instrumentation-skills/evals/*/fixture.sh
     {{ run }} ruff check
     {{ py }} tools/check.py
 
