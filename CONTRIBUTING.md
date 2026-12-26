@@ -11,9 +11,10 @@ facts is edited here; changes to the rest go to that repository.
 ## This repository
 
 <!-- vended:repo-facts:begin -->
-Use Python 3.15, `uv` and `just`. `just setup` runs `uv sync --locked` to install the development
-dependencies. `just check` runs the format, lint, type and deterministic test checks. Pull request
-CI runs the same gate. Live Claude evals are separate; see [Tests and evals](README.md#tests-and-evals).
+Use Python 3.15, `uv`, `just` and ShellCheck. `just setup` runs `uv sync --locked` to install the
+development dependencies. `just check` runs the format, lint (including ShellCheck), type and
+deterministic test checks. Pull request CI runs the same gate. Live Claude evals are separate; see
+[Tests and evals](README.md#tests-and-evals).
 
 Design and validation notes live in [`docs/`](docs/). Installed skill guidance lives in
 [`plugins/otel-instrumentation-skills/`](plugins/otel-instrumentation-skills/).
