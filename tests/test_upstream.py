@@ -288,11 +288,21 @@ class LookupTests(unittest.TestCase):
     def test_upstream_diagnostics_rate_limit_suggests_retry(self):
         headers = Message()
         headers["X-RateLimit-Remaining"] = "0"
-        error = urllib.error.HTTPError("https://example.invalid", 403, "Forbidden", headers, None)
-        with patch.object(u.urllib.request, "urlopen", side_effect=error):
-            code, out, err = self.run_cli(
-                "tree", "--repo", "open-telemetry/example", "--ref", "v1.test", "--match", "model"
+        with io.BytesIO(b"rate limited") as body:
+            error = urllib.error.HTTPError(
+                "https://example.invalid", 403, "Forbidden", headers, body
             )
+            with patch.object(u.urllib.request, "urlopen", side_effect=error):
+                code, out, err = self.run_cli(
+                    "tree",
+                    "--repo",
+                    "open-telemetry/example",
+                    "--ref",
+                    "v1.test",
+                    "--match",
+                    "model",
+                )
+            self.assertTrue(body.closed, "the HTTP error response body was not closed")
         self.assertEqual((code, out), (1, ""))
         for phrase in ("open-telemetry/example", "v1.test", "rate limit", "wait"):
             self.assertIn(phrase, err)
