@@ -11,6 +11,10 @@ import urllib.request
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_SNIPPET_CHARS = 30_000
+MAX_LIMIT = 200
+MAX_SEMCONV_FILES = 100
+SNIPPET_CONTEXT = 5
+SNIPPET_LIMIT = 12
 
 
 def require_python(version=sys.version_info):
@@ -72,7 +76,7 @@ def tree(repo, commit):
     return [x["path"] for x in data["tree"] if x["type"] == "blob"]
 
 
-def snippets(content, term, context=5, limit=12):
+def snippets(content, term, context=SNIPPET_CONTEXT, limit=SNIPPET_LIMIT):
     lines = content.splitlines()
     hits = [i for i, line in enumerate(lines) if term.casefold() in line.casefold()]
     result = []
@@ -155,7 +159,7 @@ def lookup(args):
         if args.ecosystem == "npm":
             url = "https://registry.npmjs.org/" + segment(name)
             data = get_json(url)
-            version = args.version or data["dist-tags"]["latest"]
+            version = data["dist-tags"]["latest"] if args.version is None else args.version
             selected = data["versions"][version]
             payload = {
                 k: selected.get(k)
@@ -174,7 +178,7 @@ def lookup(args):
             url = (
                 "https://pypi.org/pypi/"
                 + segment(name)
-                + ("/" + segment(args.version) if args.version else "")
+                + ("/" + segment(args.version) if args.version is not None else "")
                 + "/json"
             )
             info = get_json(url)["info"]
@@ -192,7 +196,9 @@ def lookup(args):
             escaped = "".join("!" + c.lower() if c.isupper() else c for c in name)
             if not re.fullmatch(r"[a-z0-9!./_-]+", escaped) or ".." in escaped.split("/"):
                 raise ValueError("Invalid Go module")
-            suffix = "/@v/" + segment(args.version) + ".info" if args.version else "/@latest"
+            suffix = (
+                "/@v/" + segment(args.version) + ".info" if args.version is not None else "/@latest"
+            )
             url = "https://proxy.golang.org/" + escaped + suffix
             payload = get_json(url)
         return {
@@ -203,7 +209,7 @@ def lookup(args):
         }
     repo = repository(args.repo)
     if args.command == "release":
-        suffix = "tags/" + segment(args.tag) if args.tag else "latest"
+        suffix = "tags/" + segment(args.tag) if args.tag is not None else "latest"
         url = f"https://api.github.com/repos/{repo}/releases/{suffix}"
         data = get_json(url)
         return {
@@ -257,9 +263,12 @@ def lookup(args):
         }
     # Caller selects a narrow domain before content search. Ref is required, never silently latest.
     paths = domain_paths(paths, args.domain)
+    if not paths:
+        raise ValueError("No semantic-convention files match the domain")
     if len(paths) > args.max_files:
         raise ValueError(
-            f"{len(paths)} files match; narrow --domain or raise --max-files (bound {args.max_files})"
+            f"{len(paths)} files match, exceeding --max-files={args.max_files}; "
+            f"narrow --domain or raise --max-files (up to {MAX_SEMCONV_FILES})"
         )
     matches = []
     for path in paths:
@@ -277,46 +286,134 @@ def lookup(args):
     }
 
 
+def lookup_failure(args, error):
+    if args.command == "package":
+        version = "latest" if args.version is None else repr(args.version)
+        target = f"{args.ecosystem} package {args.name!r} version {version}"
+        next_step = "Verify the package name and version in its registry."
+    else:
+        target = f"repository {args.repo!r}"
+        next_step = "Verify the exact ref against the tagged source."
+        match args.command:
+            case "release":
+                tag = "latest" if args.tag is None else repr(args.tag)
+                target += f" release {tag}"
+                next_step = "Check the repository's published releases for the tag."
+            case "tags":
+                target += f" tag prefix {args.prefix!r}"
+                next_step = "Check the repository's tags for the module's exact tag prefix."
+            case _:
+                target += f" at ref {args.ref!r}"
+                if args.command == "file":
+                    target += f" path {args.path!r}"
+                    next_step = "Verify the exact ref and path against the tagged source."
+                elif args.command == "semconv":
+                    target += f" domain {args.domain!r}"
+                    next_step = (
+                        "Verify the ref, then use tree --match to find a domain at that ref."
+                    )
+
+    if isinstance(error, urllib.error.HTTPError):
+        headers = error.headers
+        if error.code == 429 or (
+            error.code == 403
+            and headers is not None
+            and (headers.get("X-RateLimit-Remaining") == "0" or headers.get("Retry-After"))
+        ):
+            reason = f"Upstream rate limit (HTTP {error.code})"
+            next_step = (
+                "Wait for the limit to reset before retrying, or consult the exact tagged source."
+            )
+        elif error.code == 403:
+            reason = "Upstream denied the request (HTTP 403)"
+            next_step = f"If rate-limited, wait before retrying. {next_step}"
+        else:
+            reason = f"Upstream returned HTTP {error.code}"
+    elif isinstance(error, OSError):
+        reason = "Could not read the upstream source"
+        next_step = "Check network access and retry."
+    elif isinstance(error, (KeyError, json.JSONDecodeError, UnicodeError)):
+        reason = "Upstream did not return the requested data"
+    else:
+        reason = str(error)
+    return f"Lookup failed for {target}; no fallback version selected: {reason}. {next_step}\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ["release", "tags", "file", "tree", "semconv"]:
-        p = sub.add_parser(name)
+    descriptions = {
+        "release": "Read repository release notes.",
+        "tags": "List tags in descending version order.",
+        "file": "Read a file at an exact ref.",
+        "tree": "Find paths in a repository at an exact ref.",
+        "semconv": "Search semantic-convention files in a domain at an exact ref.",
+        "package": "Read package metadata from its public registry.",
+    }
+    snippet_help = f"up to {SNIPPET_LIMIT} snippets per file with {SNIPPET_CONTEXT} context lines"
+    limit_help = f"Maximum results (1..{MAX_LIMIT}; default: %(default)s)."
+    for name, description in descriptions.items():
+        p = sub.add_parser(
+            name,
+            help=description,
+            description=description,
+            epilog=f"Each upstream response is limited to {MAX_BYTES // (1024 * 1024)} MiB.",
+        )
+        if name == "package":
+            p.add_argument("ecosystem", choices=["go", "pypi", "npm"], help="Registry to query.")
+            p.add_argument("name", help="Package name, or module path for Go.")
+            p.add_argument("--version", help="Exact package version (default: registry latest).")
+            continue
+        repo_help = "Official or recorded synthesis GitHub repository in OWNER/REPO form"
+        if name == "semconv":
+            repo_help += " (default: %(default)s)"
         p.add_argument(
             "--repo",
             default="open-telemetry/semantic-conventions" if name == "semconv" else None,
             required=name != "semconv",
+            help=repo_help + ".",
         )
         if name == "release":
-            p.add_argument("--tag")
+            p.add_argument("--tag", help="Exact release tag (default: latest release).")
         elif name == "tags":
-            p.add_argument("--prefix", required=True)
-            p.add_argument("--limit", type=int, default=20)
+            p.add_argument(
+                "--prefix", required=True, help="Tag prefix, such as a module path and v."
+            )
+            p.add_argument("--limit", type=int, default=20, help=limit_help)
         else:
-            p.add_argument("--ref", required=True)
+            p.add_argument("--ref", required=True, help="Exact tag or commit to resolve and read.")
         if name == "file":
-            p.add_argument("--path", required=True)
-            p.add_argument("--match")
+            p.add_argument("--path", required=True, help="Repository-relative path to the file.")
+            p.add_argument(
+                "--match", help=f"Case-insensitive text; {snippet_help} (default: whole file)."
+            )
         if name == "tree":
-            p.add_argument("--match", required=True)
-            p.add_argument("--limit", type=int, default=60)
+            p.add_argument("--match", required=True, help="Case-insensitive substring in the path.")
+            p.add_argument("--limit", type=int, default=60, help=limit_help)
         if name == "semconv":
-            p.add_argument("--domain", required=True)
-            p.add_argument("--term", required=True)
-            p.add_argument("--max-files", type=int, default=60)
-    p = sub.add_parser("package")
-    p.add_argument("ecosystem", choices=["go", "pypi", "npm"])
-    p.add_argument("name")
-    p.add_argument("--version")
+            p.add_argument(
+                "--domain", required=True, help="Directory or file name, then substring."
+            )
+            p.add_argument(
+                "--term",
+                required=True,
+                help=f"Case-insensitive text; {snippet_help}, {MAX_SNIPPET_CHARS:,} characters in total.",
+            )
+            p.add_argument(
+                "--max-files",
+                type=int,
+                default=60,
+                help=f"Maximum files to search (1..{MAX_SEMCONV_FILES}; default: %(default)s).",
+            )
     args = parser.parse_args()
     try:
-        if hasattr(args, "limit") and not 1 <= args.limit <= 200:
-            raise ValueError("--limit must be 1..200")
-        if hasattr(args, "max_files") and not 1 <= args.max_files <= 100:
-            raise ValueError("--max-files must be 1..100")
+        if hasattr(args, "limit") and not 1 <= args.limit <= MAX_LIMIT:
+            raise ValueError(f"--limit must be 1..{MAX_LIMIT}")
+        if hasattr(args, "max_files") and not 1 <= args.max_files <= MAX_SEMCONV_FILES:
+            raise ValueError(f"--max-files must be 1..{MAX_SEMCONV_FILES}")
         print(json.dumps(lookup(args), indent=2))
-    except (ValueError, KeyError, OSError, urllib.error.URLError) as error:
-        parser.exit(1, f"Lookup failed; no fallback version selected: {error}\n")
+    except (ValueError, KeyError, OSError) as error:
+        parser.exit(1, lookup_failure(args, error))
 
 
 if __name__ == "__main__":
