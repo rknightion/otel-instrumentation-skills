@@ -41,6 +41,40 @@ typecheck:
 test:
     {{ py }} -m unittest discover -s tests -v
 
+# Validate the CI verdict with yq v4 and synthetic job results.
+[group('check')]
+test-ci:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    workflow=.github/workflows/ci.yml
+    for job in zizmor dependency-review; do
+        if ! JOB="$job" yq -e '.jobs."ci-success".needs | contains([strenv(JOB)])' "$workflow" >/dev/null; then
+            echo "ci-success must wait for $job" >&2
+            exit 1
+        fi
+    done
+
+    verdict=$(yq -N '.jobs."ci-success".steps[] | select(has("run")) | .run' "$workflow")
+    expect() {
+        local expected=$1 event=$2 zizmor=$3 dependency=$4 privacy=$5 actual=fail
+        if EVENT_NAME="$event" ZIZMOR_RESULT="$zizmor" DEPENDENCY_REVIEW_RESULT="$dependency" \
+            PRIVACY_SWEEP_RESULT="$privacy" CHECK_RESULT=success bash -euo pipefail -c "$verdict"; then
+            actual=pass
+        fi
+        if [[ "$actual" != "$expected" ]]; then
+            printf 'Expected %s, got %s (%s, zizmor=%s, dependency-review=%s)\n' \
+                "$expected" "$actual" "$event" "$zizmor" "$dependency" >&2
+            return 1
+        fi
+    }
+    expect pass pull_request success success success
+    expect fail pull_request failure success success
+    expect fail pull_request success failure success
+    expect fail pull_request success skipped success
+    expect pass push success skipped skipped
+    expect fail push success success skipped
+    echo 'CI verdict cases passed'
+
 # Run the complete local gate.
 [group('check')]
 check: fmt-check lint typecheck test
@@ -55,4 +89,3 @@ render:
 [group('check')]
 eval case="no-sampling":
     claude plugin eval ./plugins/otel-instrumentation-skills --case '{{ case }}' --runs 1 --judge-model opus --trust-plugin --scaffold --allow-tools WebFetch WebSearch --no-publish --output-dir .local/evals/{{ case }}
-
