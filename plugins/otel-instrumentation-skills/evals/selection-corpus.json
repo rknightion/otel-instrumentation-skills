@@ -1,0 +1,142 @@
+[
+  {
+    "id": "selection-otel-cicd",
+    "skill": "otel-cicd",
+    "fixture": "cicd",
+    "tags": ["selection", "positive"],
+    "prompt": "Our CI test script runs inside a GitHub Actions workflow, but its spans arrive as separate root traces instead of joining the pipeline trace. Look at the workflow, script, and collector config in this repo and explain how to fix trace propagation and short-lived flush."
+  },
+  {
+    "id": "selection-otel-collector",
+    "skill": "otel-collector",
+    "fixture": "collector-silent",
+    "tags": ["selection", "positive"],
+    "prompt": "We deployed an OpenTelemetry Collector pipeline in Kubernetes with k8sattributes configured, and config validation passes, yet Kubernetes metadata is missing from exported telemetry. Inspect the collector config and identity to find why and review pipeline batching."
+  },
+  {
+    "id": "selection-otel-collector-builder",
+    "skill": "otel-collector-builder",
+    "fixture": null,
+    "tags": ["selection", "positive"],
+    "prompt": "We want to assemble a custom OpenTelemetry Collector binary using OCB that bundles a local custom processor alongside standard contrib receivers. How should we structure the builder manifest, align core and contrib module versions, and make the container build reproducible in CI?"
+  },
+  {
+    "id": "selection-otel-declarative-config",
+    "skill": "otel-declarative-config",
+    "fixture": null,
+    "tags": ["selection", "positive"],
+    "prompt": "We want to replace our SDK environment variables with an OpenTelemetry YAML declarative configuration file for our Go and Java services. How do we check which schema version our runtime parser actually supports, handle env var substitution precedence, and validate the file?"
+  },
+  {
+    "id": "selection-otel-go",
+    "skill": "otel-go",
+    "fixture": "go",
+    "tags": ["selection", "positive"],
+    "prompt": "Requests hitting our Go HTTP service lose the incoming traceparent and produce duplicate server spans. Inspect go.mod and main.go to diagnose the context propagation, provider setup, and span creation."
+  },
+  {
+    "id": "selection-otel-instrumentation",
+    "skill": "otel-instrumentation",
+    "fixture": "loki",
+    "tags": ["selection", "positive"],
+    "prompt": "Our logs and metrics include unbounded user IDs and high-cardinality attributes, and we are considering dropping spans to cut backend costs. Review the telemetry signal quality and mapping here so we fix cardinality and overhead without losing useful signals."
+  },
+  {
+    "id": "selection-otel-js",
+    "skill": "otel-js",
+    "fixture": "node",
+    "tags": ["selection", "positive"],
+    "prompt": "Our Node.js ESM service loads its HTTP instrumentation after importing Express, so automatic spans are missing at runtime. Check package.json and the startup files to plan proper initialization ordering and log correlation."
+  },
+  {
+    "id": "selection-otel-ottl",
+    "skill": "otel-ottl",
+    "fixture": "collector",
+    "tags": ["selection", "positive"],
+    "prompt": "In our Collector transform processor, we want to rewrite span names like /orders/98421 to a parameterized route pattern while keeping the original path in an attribute when present. Inspect the collector version and config and write safe transform statements."
+  },
+  {
+    "id": "selection-otel-python",
+    "skill": "otel-python",
+    "fixture": null,
+    "tags": ["selection", "positive"],
+    "prompt": "We want to add OpenTelemetry tracing and correlated structured logging to our FastAPI service in Python, making sure async request context propagates across tasks and spans flush cleanly on worker shutdown."
+  },
+  {
+    "id": "selection-otel-sdk-versions",
+    "skill": "otel-sdk-versions",
+    "fixture": "go",
+    "tags": ["selection", "positive"],
+    "prompt": "Before we touch any code, inventory the OpenTelemetry modules in go.mod and find the current released version lines and compatibility constraints for each package, separating what is installed from the latest upstream releases."
+  },
+  {
+    "id": "selection-otel-semantic-conventions",
+    "skill": "otel-semantic-conventions",
+    "fixture": "go",
+    "tags": ["selection", "positive"],
+    "prompt": "Which OpenTelemetry semantic convention attributes, span kind, and naming rules apply to incoming HTTP server spans and database client calls for the instrumentation version in this repo?"
+  },
+  {
+    "id": "selection-otel-span-events-to-logs-migration",
+    "skill": "otel-span-events-to-logs-migration",
+    "fixture": null,
+    "tags": ["selection", "positive"],
+    "prompt": "Our services call span.RecordError and AddEvent for application exceptions and domain events. Should we migrate those span events to structured OpenTelemetry log records now, and how do we check whether the current specification and our SDK version support that migration?"
+  },
+  {
+    "id": "selection-otel-telemetry-emissions",
+    "skill": "otel-telemetry-emissions",
+    "fixture": "collector",
+    "tags": ["selection", "positive"],
+    "prompt": "Exactly which metrics, span attributes, and log records does the Collector processor configured in this project actually emit at its pinned version?"
+  },
+  {
+    "id": "selection-otel-telemetrygen",
+    "skill": "otel-telemetrygen",
+    "fixture": "collector",
+    "tags": ["selection", "positive"],
+    "prompt": "We need to send a small, bounded batch of synthetic traces and metrics to our local OpenTelemetry Collector to verify the pipeline transforms and sink counts. How should we generate that test traffic with the Collector's test traffic generator?"
+  },
+  {
+    "id": "selection-otel-upgrade",
+    "skill": "otel-upgrade",
+    "fixture": "go",
+    "tags": ["selection", "positive"],
+    "prompt": "We need to upgrade the pinned OpenTelemetry Go dependencies in go.mod to the latest compatible releases. Analyze breaking changelog entries, plan the smallest coordinated bump, and explain how to compare emitted telemetry before and after."
+  },
+  {
+    "id": "selection-otel-weaver",
+    "skill": "otel-weaver",
+    "fixture": null,
+    "tags": ["selection", "positive"],
+    "prompt": "We want to define custom company attributes in a semantic convention registry, validate them against upstream conventions, generate typed Go constants via templates, and fail CI on breaking registry diffs. How should we set up that workflow with Weaver?"
+  },
+  {
+    "id": "selection-neg-browser-otel",
+    "skill": null,
+    "fixture": null,
+    "tags": ["selection", "negative"],
+    "prompt": "Add OpenTelemetry browser tracing with @opentelemetry/sdk-trace-web to our React frontend so browser page loads and fetch requests emit spans."
+  },
+  {
+    "id": "selection-neg-rust",
+    "skill": null,
+    "fixture": null,
+    "tags": ["selection", "negative"],
+    "prompt": "How do I configure tracing spans and OTLP export in a Rust Axum web service using the tracing crate?"
+  },
+  {
+    "id": "selection-neg-ruby",
+    "skill": null,
+    "fixture": null,
+    "tags": ["selection", "negative"],
+    "prompt": "Instrument our Ruby on Rails application with OpenTelemetry middleware and export request traces over OTLP."
+  },
+  {
+    "id": "selection-neg-non-otel",
+    "skill": null,
+    "fixture": null,
+    "tags": ["selection", "negative"],
+    "prompt": "Write a Python function that parses a CSV of timestamps, deduplicates entries by ISO date, and sorts them in descending order."
+  }
+]
