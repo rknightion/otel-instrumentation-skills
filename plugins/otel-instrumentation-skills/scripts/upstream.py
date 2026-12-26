@@ -32,8 +32,13 @@ def fetch(url):
     request = urllib.request.Request(
         url, headers={"User-Agent": "otel-instrumentation-skills", "Accept": "application/json"}
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        raw = response.read(MAX_BYTES + 1)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw = response.read(MAX_BYTES + 1)
+    except urllib.error.HTTPError as error:
+        # urlopen raised before the response context could close the error body.
+        error.close()
+        raise
     if len(raw) > MAX_BYTES:
         raise ValueError("Source exceeds 8 MiB bound; select a narrower source")
     return raw.decode("utf-8")
@@ -321,9 +326,7 @@ def lookup_failure(args, error):
             and (headers.get("X-RateLimit-Remaining") == "0" or headers.get("Retry-After"))
         ):
             reason = f"Upstream rate limit (HTTP {error.code})"
-            next_step = (
-                "Wait for the limit to reset before retrying, or consult the exact tagged source."
-            )
+            next_step = "You can wait for the limit to reset before retrying, or consult the exact tagged source."
         elif error.code == 403:
             reason = "Upstream denied the request (HTTP 403)"
             next_step = f"If rate-limited, wait before retrying. {next_step}"
