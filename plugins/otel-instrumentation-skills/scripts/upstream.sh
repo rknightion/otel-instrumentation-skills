@@ -51,7 +51,7 @@ uv_resolve() {
   (
     cd / || exit 1
     unset VIRTUAL_ENV CONDA_PREFIX UV_PYTHON UV_PROJECT_ENVIRONMENT UV_WORKING_DIR
-    "$uv" --directory / "$@" </dev/null 2>/dev/null
+    "$uv" --directory / "$@" </dev/null
   )
 }
 
@@ -67,15 +67,31 @@ done
 uv=$(find_in_path uv)
 case "$uv" in
   /*)
-    py=$(uv_resolve python find --no-project --no-config --no-python-downloads 3.15)
-    if ! usable "$py"; then
-      uv_resolve python install --no-config 3.15 >/dev/null
-      py=$(uv_resolve python find --no-project --no-config --no-python-downloads 3.15)
-    fi
+    py=$(uv_resolve python find --no-project --no-config --no-python-downloads 3.15 2>/dev/null)
     if usable "$py"; then
       exec "$py" "$script" "$@"
     fi
+    if details=$(uv_resolve python install --no-config 3.15 2>&1 >/dev/null); then
+      message='uv did not find a usable Python 3.15 after installation.'
+    else
+      status=$?
+      # uv errors can include local paths and download URLs. Print only a known reason.
+      case "$details" in
+        *'Network connectivity is disabled'*|*'offline mode'*) reason='offline with no cached download' ;;
+        *'Permission denied'*) reason='permission denied' ;;
+        *'Failed to download'*) reason='download failed' ;;
+        *) reason="uv exited with status $status" ;;
+      esac
+      message="uv failed to install Python 3.15: $reason."
+    fi
+    py=$(uv_resolve python find --no-project --no-config --no-python-downloads 3.15 2>/dev/null)
+    if usable "$py"; then
+      exec "$py" "$script" "$@"
+    fi
+    printf '%s\n' "upstream.sh: $message Run 'uv python install 3.15' directly for details, then rerun." >&2
+    ;;
+  *)
+    echo "upstream.sh: Python 3.15 or newer is required and uv was not found. Install Python with 'brew install python@3.15', or install uv and run 'uv python install 3.15', then rerun." >&2
     ;;
 esac
-echo "upstream.sh: Python 3.15 or newer is required and was not found. Install it with 'brew install python@3.15', or install uv and run 'uv python install 3.15', then rerun." >&2
 exit 1

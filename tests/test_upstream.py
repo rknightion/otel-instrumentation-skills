@@ -1,8 +1,12 @@
 import argparse
 import importlib.util
+import io
 import subprocess
 import tempfile
 import unittest
+import urllib.error
+from contextlib import redirect_stderr, redirect_stdout
+from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
 
@@ -35,14 +39,15 @@ def isolated_launcher(directory):
 
 
 class LauncherTests(unittest.TestCase):
-    def run_launcher(self, path):
+    def run_launcher(self, path, **env):
         with tempfile.TemporaryDirectory() as copy_dir:
             return subprocess.run(
                 ["/bin/sh", str(isolated_launcher(copy_dir)), "--help"],
                 check=False,
-                env={"PATH": path},
+                env={"PATH": path, **env},
                 capture_output=True,
                 text=True,
+                timeout=10,
             )
 
     def test_old_python_is_refused(self):
@@ -192,14 +197,116 @@ class LauncherTests(unittest.TestCase):
             self.assertFalse(marker.exists())
         self.assertEqual(result.returncode, 1)
 
-    def test_no_python_3_15_exits_with_instructions(self):
+    def test_upstream_diagnostics_no_uv_exits_with_instructions(self):
         with tempfile.TemporaryDirectory() as empty:
             result = self.run_launcher(empty)
         self.assertEqual(result.returncode, 1)
         self.assertIn("Python 3.15", result.stderr)
+        self.assertIn("uv was not found", result.stderr)
+        self.assertIn("install uv", result.stderr)
+
+    def test_upstream_diagnostics_uv_offline_reports_a_safe_reason(self):
+        with tempfile.TemporaryDirectory() as bin_dir:
+            uv = Path(bin_dir) / "uv"
+            uv.write_text(
+                "#!/bin/sh\n"
+                '[ "$4" = install ] && [ "$UV_OFFLINE" = 1 ] || exit 1\n'
+                "echo 'error: Failed to install Python' >&2\n"
+                "echo '  cause: Network connectivity is disabled; internal-detail' >&2\n"
+                "exit 2\n"
+            )
+            uv.chmod(0o755)
+            result = self.run_launcher(bin_dir, UV_OFFLINE="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("uv failed to install Python 3.15", result.stderr)
+        self.assertIn("offline", result.stderr)
+        self.assertNotIn("internal-detail", result.stderr)
 
 
 class LookupTests(unittest.TestCase):
+    def run_cli(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            patch("sys.argv", ["upstream.py", *args]),
+            redirect_stdout(out),
+            redirect_stderr(err),
+            self.assertRaises(SystemExit) as raised,
+        ):
+            u.main()
+        return raised.exception.code, out.getvalue(), err.getvalue()
+
+    def test_upstream_diagnostics_subcommand_help_describes_options(self):
+        for command, phrases in {
+            "release": ("repository release", "latest"),
+            "tags": ("tag prefix", "default: 20", "1..200"),
+            "file": ("repository-relative path", "whole file"),
+            "tree": ("case-insensitive", "default: 60", "1..200"),
+            "semconv": ("directory or file name", "default: 60", "1..100"),
+            "package": ("package name", "latest"),
+        }.items():
+            with self.subTest(command=command):
+                code, out, err = self.run_cli(command, "--help")
+                self.assertEqual((code, err), (0, ""))
+                help_text = " ".join(out.lower().split())
+                for phrase in phrases:
+                    self.assertIn(phrase, help_text)
+
+    def test_upstream_diagnostics_unmatched_semconv_domain_fails(self):
+        responses = [
+            io.BytesIO(b'{"sha":"abc"}'),
+            io.BytesIO(b'{"tree":[{"path":"model/http/spans.yaml","type":"blob"}]}'),
+        ]
+        with patch.object(u.urllib.request, "urlopen", side_effect=responses):
+            code, out, err = self.run_cli(
+                "semconv", "--ref", "v1.test", "--domain", "unmatched", "--term", "needle"
+            )
+        self.assertEqual((code, out), (1, ""))
+        for phrase in (
+            "open-telemetry/semantic-conventions",
+            "v1.test",
+            "unmatched",
+            "tree --match",
+        ):
+            self.assertIn(phrase, err)
+
+    def test_upstream_diagnostics_missing_npm_version_names_request(self):
+        for version in ("1.2.3", ""):
+            with (
+                self.subTest(version=version),
+                patch.object(
+                    u.urllib.request,
+                    "urlopen",
+                    return_value=io.BytesIO(b'{"dist-tags":{"latest":"9"},"versions":{"9":{}}}'),
+                ),
+            ):
+                code, out, err = self.run_cli("package", "npm", "sample-lib", "--version", version)
+                self.assertEqual((code, out), (1, ""))
+                for phrase in ("sample-lib", repr(version), "registry", "no fallback"):
+                    self.assertIn(phrase, err)
+
+    def test_upstream_diagnostics_rate_limit_suggests_retry(self):
+        headers = Message()
+        headers["X-RateLimit-Remaining"] = "0"
+        with io.BytesIO(b"rate limited") as body:
+            error = urllib.error.HTTPError(
+                "https://example.invalid", 403, "Forbidden", headers, body
+            )
+            with patch.object(u.urllib.request, "urlopen", side_effect=error):
+                code, out, err = self.run_cli(
+                    "tree",
+                    "--repo",
+                    "open-telemetry/example",
+                    "--ref",
+                    "v1.test",
+                    "--match",
+                    "model",
+                )
+            self.assertTrue(body.closed, "the HTTP error response body was not closed")
+        self.assertEqual((code, out), (1, ""))
+        for phrase in ("open-telemetry/example", "v1.test", "rate limit", "wait"):
+            self.assertIn(phrase, err)
+
     def test_containment_and_official_sources(self):
         for path in ["../secret", "/etc/passwd", "a/../../b", "a\\b"]:
             with self.assertRaises(ValueError):

@@ -115,9 +115,9 @@ Explicit updates and fresh sessions are the verified path; a running session doe
 
 ## Tests and evals
 
-For repository development, install `uv` and `just`, then run `uv sync --locked` (or `just setup`). The repository pins Python 3.15 in `.python-version` and locks the Ruff and ty development tools in `uv.lock`. The installed plugin does not use this development environment.
+For repository development, install `uv`, `just` and ShellCheck, then run `uv sync --locked` (or `just setup`). The repository pins Python 3.15 in `.python-version` and locks the Ruff and ty development tools in `uv.lock`. The installed plugin does not use this development environment.
 
-`just check` runs `fmt-check`, `lint`, `typecheck` and `test` without rewriting source or generated files. It checks Python formatting, lint and types, JSON/frontmatter/inventory, deterministic exports, portable fields and versions, internal links, freshness, Python syntax and helper contracts, and eval fixtures. It also invokes Claude native validation when available, explicitly reporting a skip otherwise. GitHub Actions uses `uv sync --locked` and runs the same gate on Python 3.15 on main pushes and pull requests, with `ci-success` reporting its result. It does not perform authenticated live model evals.
+`just check` runs `fmt-check`, `lint`, `typecheck` and `test` without rewriting source or generated files. It checks Python formatting, lint and types, JSON/frontmatter/inventory, deterministic exports, portable fields and versions, internal links, freshness, Python syntax and helper contracts, and eval fixtures. `just lint` uses ShellCheck for the launcher and generated fixture scripts. It also invokes Claude native validation when available, explicitly reporting a skip otherwise. GitHub Actions uses `uv sync --locked` and runs the same gate on Python 3.15 on main pushes and pull requests, with `ci-success` reporting its result. It does not perform authenticated live model evals.
 
 Use `just fmt` to format project Python and regenerate exports. Synthetic eval inputs are excluded from Python lint, formatting and type checks: their intentional defects and exact text are part of the eval scaffolds.
 
