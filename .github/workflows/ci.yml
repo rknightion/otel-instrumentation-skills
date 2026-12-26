@@ -55,10 +55,27 @@ jobs:
       contents: read
     uses: rknightion/.github/.github/workflows/privacy-sweep.yml@28aeb18a5e015f3a2df873d98bcd2e79659a0ee4 # v1.65.3
 
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: rknightion/.github/.github/workflows/dependency-review.yml@28aeb18a5e015f3a2df873d98bcd2e79659a0ee4 # v1.65.3
+
+  zizmor:
+    permissions:
+      contents: read
+      security-events: write # uploads zizmor SARIF results on main
+      actions: read # reads workflow metadata for the SARIF upload
+    uses: rknightion/.github/.github/workflows/zizmor.yml@28aeb18a5e015f3a2df873d98bcd2e79659a0ee4 # v1.65.3
+    with:
+      enforce: true
+      upload-sarif: ${{ github.event_name == 'push' }}
+
   ci-success:
     name: ci-success
     if: always()
-    needs: [check, privacy-sweep]
+    needs: [check, privacy-sweep, dependency-review, zizmor]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}
@@ -69,14 +86,22 @@ jobs:
           CHECK_RESULT: ${{ needs.check.result }}
         run: test "$CHECK_RESULT" = success
 
-      - name: Require privacy-sweep on pull requests and skipped elsewhere
+      - name: Require zizmor to pass
+        shell: bash
+        env:
+          ZIZMOR_RESULT: ${{ needs.zizmor.result }}
+        run: test "$ZIZMOR_RESULT" = success
+
+      - name: Require privacy sweep and dependency review on pull requests only
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           PRIVACY_SWEEP_RESULT: ${{ needs.privacy-sweep.result }}
+          DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
         run: |
+          expected=skipped
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            test "$PRIVACY_SWEEP_RESULT" = success
-          else
-            test "$PRIVACY_SWEEP_RESULT" = skipped
+            expected=success
           fi
+          test "$PRIVACY_SWEEP_RESULT" = "$expected"
+          test "$DEPENDENCY_REVIEW_RESULT" = "$expected"
