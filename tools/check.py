@@ -11,6 +11,142 @@ ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / "plugins/otel-instrumentation-skills"
 
 
+def _parse_frontmatter(text: str, label: str) -> tuple[dict[str, str], str]:
+    sections = text.split("---", 2)
+    assert len(sections) == 3 and sections[0] == "", f"{label}: frontmatter"
+    fields = {}
+    for line in sections[1].strip().splitlines():
+        assert ": " in line, f"{label}: malformed frontmatter line {line!r}"
+        key, value = line.split(": ", 1)
+        fields[key.strip()] = value.strip()
+    return fields, sections[2].strip()
+
+
+def _yaml_unquote(value: str) -> str:
+    if len(value) >= 2 and value[0] == "'" and value[-1] == "'":
+        return value[1:-1].replace("''", "'")
+    if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
+        return json.loads(value)
+    return value
+
+
+def _check_no_skill_leak(text: str, inventory: set[str], label: str) -> None:
+    lower = text.lower()
+    assert "when available" not in lower, f"{label}: prompt forces skill with 'when available'"
+    for skill in sorted(inventory):
+        assert skill not in lower, f"{label}: prompt leaks skill name {skill!r}"
+
+
+def validate_selection_corpus(
+    selection: list[dict],
+    inventory: list[str],
+    evals_dir: Path,
+    quality_ids: set[str],
+) -> None:
+    """Validate selection eval manifest, full skill coverage, negative controls, leak check, and graders."""
+    inv_set = set(inventory)
+    assert isinstance(selection, list) and selection, (
+        "selection-corpus.json must be a non-empty list"
+    )
+    ids = [c["id"] for c in selection]
+    assert len(ids) == len(set(ids)), "Duplicate selection case IDs"
+    assert set(ids).isdisjoint(quality_ids), "Selection case ID collides with corpus.json"
+
+    selection_dir = evals_dir / "selection"
+    assert selection_dir.is_dir(), f"Missing selection eval directory: {selection_dir}"
+    rendered_dirs = {p.name for p in selection_dir.iterdir() if p.is_dir()}
+    assert rendered_dirs == set(ids), (
+        f"Selection directories drift from manifest: {sorted(rendered_dirs ^ set(ids))}"
+    )
+
+    covered = {c["skill"] for c in selection if c["skill"] is not None}
+    missing = sorted(inv_set - covered)
+    assert not missing, f"Selection suite missing skills: {missing}"
+
+    negatives = [c for c in selection if c["skill"] is None]
+    assert len(negatives) >= 3, f"Require at least 3 negative-control cases, got {len(negatives)}"
+
+    for c in selection:
+        assert set(c) == {"id", "skill", "fixture", "tags", "prompt"}, (
+            f"{c.get('id')}: invalid keys"
+        )
+        cid = c["id"]
+        assert isinstance(cid, str) and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", cid), (
+            f"{cid}: invalid id"
+        )
+        skill = c["skill"]
+        assert skill is None or skill in inv_set, f"{cid}: unknown skill {skill!r}"
+        fixture = c["fixture"]
+        assert fixture is None or (evals_dir / "fixtures" / fixture).is_dir(), (
+            f"{cid}: missing fixture {fixture!r}"
+        )
+        assert isinstance(c["tags"], list) and "selection" in c["tags"], (
+            f"{cid}: missing selection tag"
+        )
+        expected_tag = "negative" if skill is None else "positive"
+        assert expected_tag in c["tags"], f"{cid}: missing {expected_tag} tag"
+        assert isinstance(c["prompt"], str) and c["prompt"].strip(), f"{cid}: empty prompt"
+        _check_no_skill_leak(c["prompt"], inv_set, f"selection-corpus[{cid}]")
+
+        case_dir = selection_dir / cid
+        prompt_path = case_dir / "prompt.md"
+        assert prompt_path.is_file(), f"{cid}: missing prompt.md"
+        prompt_fields, prompt_body = _parse_frontmatter(prompt_path.read_text(), str(prompt_path))
+        assert prompt_fields.get("name") == cid, f"{cid}: prompt.md name mismatch"
+        assert "selection" in prompt_fields.get("tags", ""), (
+            f"{cid}: prompt.md missing selection tag"
+        )
+        assert int(prompt_fields.get("max_turns", "0")) > 0, f"{cid}: invalid max_turns"
+        assert int(prompt_fields.get("timeout_seconds", "0")) > 0, f"{cid}: invalid timeout_seconds"
+        assert "Skill" in prompt_fields.get("allowed_tools", ""), f"{cid}: Skill not allowed"
+        assert prompt_body == c["prompt"].strip(), f"{cid}: prompt.md body differs from manifest"
+        _check_no_skill_leak(prompt_body, inv_set, str(prompt_path))
+
+        if fixture is not None:
+            assert (case_dir / "fixture.sh").is_file(), f"{cid}: missing fixture.sh"
+            case_yaml_path = case_dir / "case.yaml"
+            assert case_yaml_path.is_file(), f"{cid}: missing case.yaml"
+            case_yaml_text = case_yaml_path.read_text()
+            assert 'schema_version: "1.1"' in case_yaml_text, f"{cid}: case.yaml schema_version"
+            assert f"name: {cid}" in case_yaml_text, f"{cid}: case.yaml name"
+            assert "scaffold_script: fixture.sh" in case_yaml_text, f"{cid}: case.yaml scaffold"
+        else:
+            assert not (case_dir / "fixture.sh").exists(), f"{cid}: unexpected fixture.sh"
+            assert not (case_dir / "case.yaml").exists(), f"{cid}: unexpected case.yaml"
+
+        grader_path = case_dir / "graders/selection.md"
+        assert grader_path.is_file(), f"{cid}: missing graders/selection.md"
+        grader_fields, _ = _parse_frontmatter(grader_path.read_text(), str(grader_path))
+        assert grader_fields.get("type") == "tool_used", f"{cid}: grader type must be tool_used"
+        assert grader_fields.get("tool") == "Skill", f"{cid}: grader tool must be Skill"
+
+        if skill is None:
+            assert grader_fields.get("min") == "0", f"{cid}: negative grader min must be 0"
+            assert grader_fields.get("max") == "0", f"{cid}: negative grader max must be 0"
+            assert grader_fields.get("arm") == "both", f"{cid}: negative grader arm must be both"
+            assert "input_match" not in grader_fields, (
+                f"{cid}: negative grader must not set input_match"
+            )
+        else:
+            assert int(grader_fields.get("min", "0")) >= 1, (
+                f"{cid}: positive grader min must be >= 1"
+            )
+            pattern = re.compile(_yaml_unquote(grader_fields["input_match"]))
+            assert pattern.search(json.dumps({"skill": skill})), (
+                f"{cid}: input_match does not match bare skill {skill}"
+            )
+            assert pattern.search(json.dumps({"skill": f"otel-instrumentation-skills:{skill}"})), (
+                f"{cid}: input_match does not match namespaced skill {skill}"
+            )
+            for other in inv_set - {skill}:
+                assert not pattern.search(json.dumps({"skill": other})), (
+                    f"{cid}: input_match unexpectedly matches {other}"
+                )
+                assert not pattern.search(
+                    json.dumps({"skill": f"otel-instrumentation-skills:{other}"})
+                ), f"{cid}: input_match unexpectedly matches namespaced {other}"
+
+
 def check():
     for p in ROOT.rglob("*.json"):
         if not any(x.startswith(".") for x in p.relative_to(ROOT).parts[:-1]) or p.name in [
@@ -43,10 +179,7 @@ def check():
     assert {p.parent.name for p in files} == set(inventory), "Skill inventory drift"
     assert len(files) == len(inventory) == 16
     for p in files:
-        text = p.read_text()
-        sections = text.split("---", 2)
-        assert len(sections) == 3 and sections[0] == "", f"{p}: frontmatter"
-        fields = dict(line.split(": ", 1) for line in sections[1].strip().splitlines())
+        fields, _ = _parse_frontmatter(p.read_text(), str(p))
         assert set(fields) == {"name", "description", "license"}, f"{p}: frontmatter fields"
         name = fields["name"]
         desc = json.loads(fields["description"])
@@ -56,7 +189,8 @@ def check():
             and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name)
         )
         assert isinstance(desc, str) and 0 < len(desc) <= 1024
-        assert len(text.splitlines()) < 150, f"{p}: progressive disclosure budget"
+        assert len(p.read_text().splitlines()) < 150, f"{p}: progressive disclosure budget"
+        text = p.read_text()
         assert (
             "../../shared/source-policy.md" in text
             and "../../shared/observability-policy.md" in text
@@ -94,6 +228,16 @@ def check():
         assert (P / "evals/fixtures" / c["fixture"]).is_dir()
         assert (P / "evals" / c["id"] / "prompt.md").exists()
         assert (P / "evals" / c["id"] / "graders/criteria.md").exists()
+
+    selection_path = P / "evals/selection-corpus.json"
+    assert selection_path.is_file(), f"Missing {selection_path}"
+    validate_selection_corpus(
+        json.loads(selection_path.read_text()),
+        inventory,
+        P / "evals",
+        {c["id"] for c in corpus},
+    )
+
     for p in list((ROOT / "tools").glob("*.py")) + list((P / "scripts").glob("*.py")):
         ast.parse(p.read_text(), filename=str(p))
     if shutil.which("claude"):

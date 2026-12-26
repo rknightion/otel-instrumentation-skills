@@ -1,6 +1,9 @@
+import importlib.util
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -166,6 +169,73 @@ class SelectionSuiteTests(unittest.TestCase):
         ):
             res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)
             self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+
+def _load_checker():
+    spec = importlib.util.spec_from_file_location("check", ROOT / "tools/check.py")
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+CHECK = _load_checker()
+
+
+class SelectionGateTests(unittest.TestCase):
+    def _copy_evals(self, tmp: Path) -> tuple[list[dict], list[str], Path, set[str]]:
+        evals_copy = tmp / "evals"
+        shutil.copytree(EVALS, evals_copy)
+        inventory = json.loads(INVENTORY_PATH.read_text())
+        selection = json.loads((evals_copy / "selection-corpus.json").read_text())
+        return selection, inventory, evals_copy, EXPECTED_QUALITY_IDS
+
+    def test_gate_rejects_skill_name_leak(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            selection, inventory, evals_copy, quality_ids = self._copy_evals(Path(tmp))
+            case = next(c for c in selection if c["skill"] == "otel-go")
+            case["prompt"] = "Use otel-go to inspect this service."
+            with self.assertRaises(AssertionError) as raised:
+                CHECK.validate_selection_corpus(selection, inventory, evals_copy, quality_ids)
+            self.assertIn("leaks skill name", str(raised.exception))
+
+    def test_gate_rejects_missing_skill_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            selection, inventory, evals_copy, quality_ids = self._copy_evals(Path(tmp))
+            removed = next(c for c in selection if c["skill"] == "otel-weaver")
+            selection.remove(removed)
+            shutil.rmtree(evals_copy / "selection" / removed["id"])
+            with self.assertRaises(AssertionError) as raised:
+                CHECK.validate_selection_corpus(selection, inventory, evals_copy, quality_ids)
+            self.assertIn("otel-weaver", str(raised.exception))
+
+    def test_gate_rejects_missing_negative_controls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            selection, inventory, evals_copy, quality_ids = self._copy_evals(Path(tmp))
+            negatives = [c for c in selection if c["skill"] is None]
+            for c in negatives:
+                selection.remove(c)
+                shutil.rmtree(evals_copy / "selection" / c["id"])
+            with self.assertRaises(AssertionError) as raised:
+                CHECK.validate_selection_corpus(selection, inventory, evals_copy, quality_ids)
+            self.assertIn("negative-control", str(raised.exception))
+
+    def test_gate_rejects_ambiguous_grader_regex(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            selection, inventory, evals_copy, quality_ids = self._copy_evals(Path(tmp))
+            case = next(c for c in selection if c["skill"] == "otel-collector")
+            grader = evals_copy / "selection" / case["id"] / "graders/selection.md"
+            grader.write_text(
+                "---\n"
+                "type: tool_used\n"
+                "tool: Skill\n"
+                'input_match: \'"skill"\\s*:\\s*"(?:[\\w-]+:)?otel-collector\'\n'
+                "min: 1\n"
+                "---\n"
+            )
+            with self.assertRaises(AssertionError) as raised:
+                CHECK.validate_selection_corpus(selection, inventory, evals_copy, quality_ids)
+            self.assertIn("otel-collector-builder", str(raised.exception))
 
 
 if __name__ == "__main__":

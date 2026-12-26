@@ -27,7 +27,7 @@ fmt-check:
 # Lint Python and shell, and validate structure, freshness policy and executable helpers.
 [group('check')]
 lint:
-    shellcheck plugins/otel-instrumentation-skills/scripts/upstream.sh plugins/otel-instrumentation-skills/evals/*/fixture.sh
+    shellcheck plugins/otel-instrumentation-skills/scripts/upstream.sh plugins/otel-instrumentation-skills/evals/*/fixture.sh plugins/otel-instrumentation-skills/evals/selection/*/fixture.sh
     {{ run }} ruff check
     {{ py }} tools/check.py
 
@@ -89,3 +89,8 @@ render:
 [group('check')]
 eval case="no-sampling":
     claude plugin eval ./plugins/otel-instrumentation-skills --case '{{ case }}' --runs 1 --judge-model opus --trust-plugin --scaffold --allow-tools WebFetch WebSearch --no-publish --output-dir .local/evals/{{ case }}
+
+# Run the deterministic skill-selection eval suite.
+[group('check')]
+eval-selection:
+    claude plugin eval ./plugins/otel-instrumentation-skills --tag selection --runs 1 --ablation none --trust-plugin --scaffold --no-publish --output-dir .local/evals/selection
