@@ -11,9 +11,12 @@ facts is edited here; changes to the rest go to that repository.
 ## This repository
 
 <!-- vended:repo-facts:begin -->
-A maintainer replaces this paragraph with what a contributor needs to know about this repository
-in particular: the tools and versions `just setup` expects to find, anything slow or costly that
-`just check` runs (and whether pull request CI runs it instead), and where the docs live.
+Use Python 3.15, `uv` and `just`. `just setup` runs `uv sync --locked` to install the development
+dependencies. `just check` runs the format, lint, type and deterministic test checks. Pull request
+CI runs the same gate. Live Claude evals are separate; see [Tests and evals](README.md#tests-and-evals).
+
+Design and validation notes live in [`docs/`](docs/). Installed skill guidance lives in
+[`plugins/otel-instrumentation-skills/`](plugins/otel-instrumentation-skills/).
 <!-- vended:repo-facts:end -->
 
 ## Get set up
