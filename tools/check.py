@@ -37,6 +37,73 @@ def _check_no_skill_leak(text: str, inventory: set[str], label: str) -> None:
         assert skill not in lower, f"{label}: prompt leaks skill name {skill!r}"
 
 
+def validate_quality_corpus(
+    corpus: list[dict],
+    inventory: list[str],
+    evals_dir: Path,
+) -> None:
+    """Validate quality eval manifest, full skill coverage, prompt frontmatter, and rendered artifacts."""
+    inv_set = set(inventory)
+    assert isinstance(corpus, list) and corpus, "corpus.json must be a non-empty list"
+    ids = [c["id"] for c in corpus]
+    assert len(ids) == len(set(ids)), "Duplicate quality case IDs"
+
+    rendered_dirs = {
+        p.name
+        for p in evals_dir.iterdir()
+        if p.is_dir() and p.name not in {"fixtures", "selection"}
+    }
+    assert rendered_dirs == set(ids), (
+        f"Quality directories drift from manifest: {sorted(rendered_dirs ^ set(ids))}"
+    )
+
+    covered = {c["skill"] for c in corpus}
+    missing = sorted(inv_set - covered)
+    assert not missing, f"Quality corpus missing skills: {missing}"
+    assert len(corpus) >= len(inv_set), (
+        f"Quality corpus must cover all {len(inv_set)} skills, got {len(corpus)} cases"
+    )
+
+    for c in corpus:
+        assert set(c) == {
+            "id",
+            "skill",
+            "fixture",
+            "prompt",
+            "pass_criteria",
+            "fail_criteria",
+        }, f"{c.get('id')}: invalid keys"
+        cid = c["id"]
+        assert isinstance(cid, str) and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", cid), (
+            f"{cid}: invalid id"
+        )
+        assert c["skill"] in inv_set, f"{cid}: unknown skill {c['skill']!r}"
+        assert (evals_dir / "fixtures" / c["fixture"]).is_dir(), (
+            f"{cid}: missing fixture {c['fixture']!r}"
+        )
+
+        case_dir = evals_dir / cid
+        prompt_path = case_dir / "prompt.md"
+        assert prompt_path.is_file(), f"{cid}: missing prompt.md"
+        prompt_fields, prompt_body = _parse_frontmatter(prompt_path.read_text(), str(prompt_path))
+        assert int(prompt_fields.get("max_turns", "0")) > 0, f"{cid}: invalid max_turns"
+        assert int(prompt_fields.get("timeout_seconds", "0")) > 0, f"{cid}: invalid timeout_seconds"
+        assert "Skill" in prompt_fields.get("allowed_tools", ""), f"{cid}: Skill not allowed"
+        assert prompt_body, f"{cid}: empty prompt.md body"
+        assert c["prompt"].strip() in prompt_body, (
+            f"{cid}: prompt.md body missing corpus prompt text"
+        )
+
+        assert (case_dir / "fixture.sh").is_file(), f"{cid}: missing fixture.sh"
+        case_yaml_path = case_dir / "case.yaml"
+        assert case_yaml_path.is_file(), f"{cid}: missing case.yaml"
+        case_yaml_text = case_yaml_path.read_text()
+        assert 'schema_version: "1.1"' in case_yaml_text, f"{cid}: case.yaml schema_version"
+        assert f"name: {cid}" in case_yaml_text, f"{cid}: case.yaml name"
+        assert "scaffold_script: fixture.sh" in case_yaml_text, f"{cid}: case.yaml scaffold"
+        assert (case_dir / "graders/criteria.md").is_file(), f"{cid}: missing graders/criteria.md"
+
+
 def validate_selection_corpus(
     selection: list[dict],
     inventory: list[str],
@@ -214,20 +281,7 @@ def check():
             assert resolved.is_relative_to(P.resolve()), f"{p}: link escapes plugin"
             assert resolved.exists(), f"{p}: missing {target}"
     corpus = json.loads((P / "evals/corpus.json").read_text())
-    assert len(corpus) >= 20 and len({c["id"] for c in corpus}) == len(corpus)
-    for c in corpus:
-        assert set(c) == {
-            "id",
-            "skill",
-            "fixture",
-            "prompt",
-            "pass_criteria",
-            "fail_criteria",
-        }
-        assert c["skill"] in inventory
-        assert (P / "evals/fixtures" / c["fixture"]).is_dir()
-        assert (P / "evals" / c["id"] / "prompt.md").exists()
-        assert (P / "evals" / c["id"] / "graders/criteria.md").exists()
+    validate_quality_corpus(corpus, inventory, P / "evals")
 
     selection_path = P / "evals/selection-corpus.json"
     assert selection_path.is_file(), f"Missing {selection_path}"

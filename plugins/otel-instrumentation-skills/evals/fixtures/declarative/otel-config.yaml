@@ -1,0 +1,17 @@
+file_format: "1.2"
+resource:
+  attributes:
+    - name: service.name
+      value: checkout-api
+tracer_provider:
+  sampler:
+    trace_id_ratio_based:
+      ratio: 0.1
+  processors:
+    - batch:
+        exporter:
+          otlp_http:
+            endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://127.0.0.1:4318}/v1/traces
+            headers:
+              - name: Authorization
+                value: Bearer ${OTEL_API_TOKEN}

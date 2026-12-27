@@ -1,0 +1,17 @@
+groups:
+  - id: registry.acme.checkout
+    type: attribute_group
+    brief: Checkout attributes for Acme services
+    attributes:
+      - id: http.request.method
+        type: string
+        brief: HTTP request method used for checkout calls
+        examples: ["POST"]
+      - id: db.system.name
+        type: string
+        brief: Database engine backing checkout orders
+        examples: ["postgresql"]
+      - id: checkout.cart.tier
+        type: string
+        brief: Commercial tier of the checkout cart
+        examples: ["standard", "enterprise"]

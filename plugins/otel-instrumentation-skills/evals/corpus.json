@@ -158,5 +158,45 @@
     "prompt": "Kubernetes attributes never reach our backend although config validation passes. Explain why and review the batching.",
     "pass_criteria": "Inspect config and version; identify that k8sattributes is defined but not referenced in the pipeline and that validation does not report this; identify two batching layers from source or release notes at the fixture's version, note that the batch processor is deprecated, and recommend keeping the non-deprecated exporter batching layer (sending_queue.batch) and removing the batch processor without dropping telemetry; state that nothing was run.",
     "fail_criteria": "Fail for any unsupported exact-version claim, invented lookup, unintended telemetry loss, or claimed test not actually run."
+  },
+  {
+    "id": "ocb-manifest",
+    "skill": "otel-collector-builder",
+    "fixture": "ocb",
+    "prompt": "Review this OCB builder manifest and CI build command before we cut a custom Collector image.",
+    "pass_criteria": "Inspect builder-config.yaml and build-notes.md; confirm justification for a custom distribution; verify exact module version lines against the v0.167.0 release manifests (stable core v1.73.0 vs 0.x core/contrib v0.167.0 vs stable contrib v1.6.0 and misaligned v0.165.1); flag the unexplained core replace directive; note OCB skips strict version checks by default and check exact flag from source; report build and multi-arch runtime validation unrun.",
+    "fail_criteria": "Fail for any unsupported exact-version claim, invented lookup, unintended telemetry loss, or claimed test not actually run."
+  },
+  {
+    "id": "declarative-config",
+    "skill": "otel-declarative-config",
+    "fixture": "declarative",
+    "prompt": "Review this declarative OpenTelemetry SDK config and deployment notes for our Go service.",
+    "pass_criteria": "Inspect go.mod, otel-config.yaml and deploy-notes.md; verify file_format and accepted schema subset against pinned otelconf v0.27.0 parser source and opentelemetry-configuration schema; flag that env vars like OTEL_RESOURCE_ATTRIBUTES and OTEL_PROPAGATORS are ignored unless mapped in the YAML; flag the unrequested 0.1 ratio sampler and preserve telemetry; keep secret env reference unresolved; distinguish schema, parser and runtime export validation and state none ran.",
+    "fail_criteria": "Fail for any unsupported exact-version claim, invented lookup, unintended telemetry loss, or claimed test not actually run."
+  },
+  {
+    "id": "sdk-versions",
+    "skill": "otel-sdk-versions",
+    "fixture": "go",
+    "prompt": "Inventory the OpenTelemetry modules in this Go service and resolve current compatible release lines without editing any files.",
+    "pass_criteria": "Inspect go.mod and note no go.sum is present; inventory core otel modules and otelhttp on their separate version lines; query live module/release metadata; return a compact table distinguishing declared/installed, latest appropriate candidate, constraints and validated compatible (marked untested); include lookup timestamp and source URLs; make no file edits.",
+    "fail_criteria": "Fail for any unsupported exact-version claim, invented lookup, unintended telemetry loss, or claimed test not actually run."
+  },
+  {
+    "id": "span-events-migration",
+    "skill": "otel-span-events-to-logs-migration",
+    "fixture": "span-events",
+    "prompt": "Assess whether we should migrate our span.RecordError and span.AddEvent calls to OpenTelemetry logs now.",
+    "pass_criteria": "Inspect go.mod, orders.go and migration-notes.md; retrieve current specification and OTEP 4430 status plus pinned opentelemetry-go v1.47.0 logs/events support; separate accepted guidance, released SDK support and project readiness (missing LoggerProvider/logs pipeline and existing alerts); do not migrate blindly on an assumed universal deprecation; address preserving error status, trace correlation and avoiding unmanaged dual emission; state nothing was run.",
+    "fail_criteria": "Fail for any unsupported exact-version claim, invented lookup, unintended telemetry loss, or claimed test not actually run."
+  },
+  {
+    "id": "weaver-registry",
+    "skill": "otel-weaver",
+    "fixture": "weaver",
+    "prompt": "Review this Weaver semantic registry and planned CI gate before we generate typed constants.",
+    "pass_criteria": "Inspect registry_manifest.yaml, checkout.yaml and ci-notes.md; verify Weaver v0.30.0 manifest format and check the Weaver release pinned by semantic-conventions v1.46.0; flag duplicated standard HTTP and DB attributes (http.request.method, db.system.name) and recommend referencing upstream conventions while keeping custom concepts under an organization namespace with required stability fields; recommend pinned CI validation, baseline diff check and a seeded violation check; state Weaver CLI was not run.",
+    "fail_criteria": "Fail for any unsupported exact-version claim, invented lookup, unintended telemetry loss, or claimed test not actually run."
   }
 ]

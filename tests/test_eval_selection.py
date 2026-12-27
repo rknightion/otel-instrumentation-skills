@@ -36,6 +36,11 @@ EXPECTED_QUALITY_IDS = {
     "browser-excluded",
     "cicd-context",
     "collector-silent",
+    "ocb-manifest",
+    "declarative-config",
+    "sdk-versions",
+    "span-events-migration",
+    "weaver-registry",
 }
 
 
@@ -61,7 +66,14 @@ class SelectionSuiteTests(unittest.TestCase):
     def test_existing_quality_corpus_is_preserved(self):
         corpus = json.loads(QUALITY_CORPUS.read_text())
         self.assertEqual({c["id"] for c in corpus}, EXPECTED_QUALITY_IDS)
-        self.assertEqual(len(corpus), 20)
+        self.assertEqual(len(corpus), 25)
+
+    def test_quality_corpus_covers_all_skills(self):
+        inventory = json.loads(INVENTORY_PATH.read_text())
+        corpus = json.loads(QUALITY_CORPUS.read_text())
+        covered = {c["skill"] for c in corpus}
+        missing = sorted(set(inventory) - covered)
+        self.assertEqual(missing, [], f"quality corpus missing skills: {missing}")
 
     def test_selection_manifest_covers_all_skills_and_negative_controls(self):
         self.assertTrue(
@@ -207,6 +219,17 @@ class SelectionGateTests(unittest.TestCase):
             shutil.rmtree(evals_copy / "selection" / removed["id"])
             with self.assertRaises(AssertionError) as raised:
                 CHECK.validate_selection_corpus(selection, inventory, evals_copy, quality_ids)
+            self.assertIn("otel-weaver", str(raised.exception))
+
+    def test_gate_rejects_quality_corpus_missing_skill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, inventory, evals_copy, _ = self._copy_evals(Path(tmp))
+            corpus = json.loads((evals_copy / "corpus.json").read_text())
+            removed = next(c for c in corpus if c["skill"] == "otel-weaver")
+            corpus.remove(removed)
+            shutil.rmtree(evals_copy / removed["id"])
+            with self.assertRaises(AssertionError) as raised:
+                CHECK.validate_quality_corpus(corpus, inventory, evals_copy)
             self.assertIn("otel-weaver", str(raised.exception))
 
     def test_gate_rejects_missing_negative_controls(self):

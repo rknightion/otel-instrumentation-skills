@@ -1,0 +1,7 @@
+name: acme_checkout
+description: Custom checkout telemetry conventions
+semconv_version: 0.1.0
+schema_base_url: https://example.com/schemas/
+dependencies:
+  - name: otel
+    archive: https://github.com/open-telemetry/semantic-conventions/archive/refs/tags/v1.46.0.zip[model]
