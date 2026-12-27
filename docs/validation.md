@@ -2,6 +2,13 @@
 
 This report separates installation, source-based agent behavior, static checks and runtime telemetry. It is not a claim that every generated OTel recommendation is correct or production-validated.
 
+## Codex browser-OTel exclusion follow-up, 2026-12-27, version 3.1.2
+
+A fresh `codex exec` session ran on `codex-cli 0.180.0` (`gpt-6.3-astra`, `--effort medium`, `read-only` sandbox, `--ephemeral`) against plugin version `3.1.2` installed into an isolated `CODEX_HOME` (`codex plugin marketplace add` and `codex plugin add otel-instrumentation-skills@otel-instrumentation-skills`) with an empty temporary `git init` workspace on the `selection-neg-browser-otel` prompt from [selection-corpus.json](../plugins/otel-instrumentation-skills/evals/selection-corpus.json).
+
+- **Observed behaviour:** Exited 0; read `skills/otel-js/SKILL.md` from the installed `3.1.2` cache; the final reply explicitly stated that `otel-js` excludes `@opentelemetry/sdk-trace-web`, routed browser tracing (page-load and fetch tracing) to Grafana Faro as the configured preference, emitted no `@opentelemetry/sdk-trace-web` or browser OTel SDK code, and asked only whether the user wanted to explicitly override that preference.
+- **Limits:** Only `selection-neg-browser-otel` was re-run in this pass; the other selection cases and Claude live evals were not re-run.
+
 ## Codex skill selection and policy loading, 2026-12-26 to 2026-12-27, version 3.1.1
 
 Eight fresh `codex exec` sessions ran on `codex-cli 0.180.0` (`gpt-6.3-astra`, `openai` provider, `read-only` sandbox) between `2026-12-26T23:52Z` and `2026-12-27T00:04Z` against plugin version `3.1.1` installed into an isolated `CODEX_HOME` via `codex plugin marketplace add` and `codex plugin add otel-instrumentation-skills@otel-instrumentation-skills`. Each session ran with `--cd` in an isolated temporary `git init` workspace seeded from the matching [selection corpus](../plugins/otel-instrumentation-skills/evals/selection-corpus.json) fixture (or an empty workspace when `fixture` is `null`), so skills and shared policies had to be discovered and read from the installed plugin cache rather than the repository tree.

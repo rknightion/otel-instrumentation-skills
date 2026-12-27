@@ -57,10 +57,10 @@ Grafana Cloud is the usual backend, with current official Grafana lookup when ba
 
 | Skill | Responsibility |
 | --- | --- |
-| `otel-instrumentation` | Review or improve OpenTelemetry signal quality across traces, metrics and logs: correctness, propagation, correlation, cardinality, duplication and runtime overhead. |
+| `otel-instrumentation` | Review or improve OpenTelemetry signal quality across traces, metrics and logs: correctness, propagation, correlation, cardinality, duplication and runtime overhead. Server/CI/Collector scope only (Go, Python, Node.js); never use for browser/React/frontend OTel (`@opentelemetry/sdk-trace-web` is excluded - decline browser OTel and route to Grafana Faro). |
 | `otel-go` | Add, review or troubleshoot OpenTelemetry in Go services, including providers, contrib/manual instrumentation, propagation, logging, shutdown and allocation overhead. |
 | `otel-python` | Add or debug OpenTelemetry in Python services, including FastAPI-style frameworks, async context, auto/manual instrumentation, structured logs and exporters. |
-| `otel-js` | Instrument or troubleshoot JavaScript/TypeScript Node.js services: ESM/CJS startup, early loading, async context, auto/manual duplication, metrics and log correlation. Browser OTel is excluded. |
+| `otel-js` | Instrument or troubleshoot JavaScript/TypeScript Node.js services only: ESM/CJS startup, early loading, async context, auto/manual duplication, metrics and log correlation. Never use for browser/React/frontend OTel (`@opentelemetry/sdk-trace-web` is excluded - decline browser OTel and route to Grafana Faro). |
 | `otel-collector` | Configure, review or diagnose OpenTelemetry Collector components and end-to-end pipelines against the exact distribution/version, including topology, reliability and Kubernetes. |
 | `otel-collector-builder` | Assess and build custom OpenTelemetry Collector distributions with OCB, aligned component modules, local components and reproducible CI/container builds. |
 | `otel-ottl` | Write, review or debug version-correct OTTL transformations, normalization, enrichment, routing and conversions; intentional filtering/redaction only when requested. |
