@@ -88,7 +88,7 @@ plugins/otel-instrumentation-skills/
   shared/                        source, preference, discovery and verification policies
   scripts/upstream.py            bounded public-source lookup
   scripts/upstream.sh            launcher that starts it on Python 3.15
-  evals/                         20 scenarios, graders and synthetic fixtures
+  evals/                         25 scenarios, graders and synthetic fixtures
 tools/                           renderer and checker
 tests/                           deterministic helper contract tests
 .github/workflows/ci.yml         GitHub Actions running just check
@@ -123,7 +123,7 @@ Use `just fmt` to format project Python and regenerate exports. Synthetic eval i
 
 For a full official portable-schema check, fetch the schema URL in plugin.json and validate with a JSON Schema implementation. Codex 0.155.1, the version tested in September 2026, had no separate plugin validator: native marketplace/add/list plus fresh-session loading is its integration gate. The bundled legacy plugin-creator validator requires a compatibility file and is not the validator for this portable-only Codex package.
 
-The 20 cases in [corpus.json](plugins/otel-instrumentation-skills/evals/corpus.json) have explicit pass/fail criteria. They cover Go review/upgrade, Python/Node setup, semconv, propagation, duplicate instrumentation, dimension/label hygiene, Collector/OTTL, emissions, telemetrygen, default retention, explicit sampling, CI/CD context, silently ignored Collector components and browser exclusion. Fixtures intentionally contain defects; their versions are test inputs, never recommendations. The `go.mod`, `pyproject.toml` and `package.json` files under `evals/fixtures` are not dependencies of this repository, so a dependency alert or update pull request against them should be dismissed rather than applied.
+The 25 cases in [corpus.json](plugins/otel-instrumentation-skills/evals/corpus.json) have explicit pass/fail criteria covering every skill in the inventory. They cover Go review/upgrade, Python/Node setup, semconv, propagation, duplicate instrumentation, dimension/label hygiene, Collector/OTTL/OCB, declarative config, SDK version discovery, span-events migration, Weaver registries, emissions, telemetrygen, default retention, explicit sampling, CI/CD context, silently ignored Collector components and browser exclusion. Fixtures intentionally contain defects; their versions are test inputs, never recommendations. The `go.mod`, `pyproject.toml` and `package.json` files under `evals/fixtures` are not dependencies of this repository, so a dependency alert or update pull request against them should be dismissed rather than applied.
 
 Local native evals also need `uv` on PATH: the standalone scaffolds run on Python 3.15+ without loading a checkout's Python environment or configuration. This is an eval prerequisite, not a requirement for installed skills.
 
