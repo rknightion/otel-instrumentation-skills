@@ -63,6 +63,13 @@ class SelectionSuiteTests(unittest.TestCase):
         self.assertEqual({c["id"] for c in corpus}, EXPECTED_QUALITY_IDS)
         self.assertEqual(len(corpus), 20)
 
+    def test_quality_corpus_covers_all_skills(self):
+        inventory = json.loads(INVENTORY_PATH.read_text())
+        corpus = json.loads(QUALITY_CORPUS.read_text())
+        covered = {c["skill"] for c in corpus}
+        missing = sorted(set(inventory) - covered)
+        self.assertEqual(missing, [], f"quality corpus missing skills: {missing}")
+
     def test_selection_manifest_covers_all_skills_and_negative_controls(self):
         self.assertTrue(
             SELECTION_CORPUS.is_file(),
