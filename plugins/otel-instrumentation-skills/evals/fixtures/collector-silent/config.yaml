@@ -11,7 +11,7 @@ processors:
   batch:
     timeout: 5s
 exporters:
-  otlphttp:
+  otlp_http:
     endpoint: http://127.0.0.1:4320
     sending_queue:
       batch:
@@ -21,4 +21,4 @@ service:
     traces:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlphttp]
+      exporters: [otlp_http]
