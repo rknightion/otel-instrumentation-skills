@@ -1,6 +1,6 @@
 module example.com/otel-eval
 
-go 1.23
+go 1.26.0
 
 require (
  go.opentelemetry.io/otel v1.47.0
