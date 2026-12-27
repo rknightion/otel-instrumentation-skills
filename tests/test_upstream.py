@@ -1,6 +1,7 @@
 import argparse
 import importlib.util
 import io
+import json
 import subprocess
 import tempfile
 import unittest
@@ -235,6 +236,17 @@ class LookupTests(unittest.TestCase):
         ):
             u.main()
         return raised.exception.code, out.getvalue(), err.getvalue()
+
+    def run_cli_ok(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            patch("sys.argv", ["upstream.py", *args]),
+            redirect_stdout(out),
+            redirect_stderr(err),
+        ):
+            u.main()
+        self.assertEqual(err.getvalue(), "")
+        return json.loads(out.getvalue())
 
     def test_upstream_diagnostics_subcommand_help_describes_options(self):
         for command, phrases in {
@@ -486,6 +498,162 @@ class LookupTests(unittest.TestCase):
         self.assertEqual((len(result["tags"]), result["total"], result["limited"]), (2, 3, True))
         with self.assertRaises(ValueError):
             self.tags([], "missing/v")
+
+    def test_npm_package_uses_per_version_metadata_and_dist_tags(self):
+        responses = {
+            "https://registry.npmjs.org/next": b" " * (u.MAX_BYTES + 1),
+            "https://registry.npmjs.org/-/package/next/dist-tags": json.dumps(
+                {"latest": "15.1.0", "canary": "15.2.0-canary.1"}
+            ).encode(),
+            "https://registry.npmjs.org/next/15.1.0": json.dumps(
+                {
+                    "name": "next",
+                    "version": "15.1.0",
+                    "engines": {"node": ">=18.18.0"},
+                    "dependencies": {"react": "19.0.0"},
+                    "peerDependencies": {"react-dom": "^19.0.0"},
+                }
+            ).encode(),
+            "https://registry.npmjs.org/-/package/%40opentelemetry%2Fapi/dist-tags": json.dumps(
+                {"latest": "1.9.0"}
+            ).encode(),
+            "https://registry.npmjs.org/%40opentelemetry%2Fapi/1.9.0": json.dumps(
+                {
+                    "name": "@opentelemetry/api",
+                    "version": "1.9.0",
+                    "engines": {"node": ">=14"},
+                }
+            ).encode(),
+        }
+        requested = []
+
+        def fake_urlopen(req, timeout=30):
+            url = req.full_url
+            requested.append(url)
+            if url not in responses:
+                raise urllib.error.HTTPError(url, 404, "Not Found", Message(), io.BytesIO(b""))
+            return io.BytesIO(responses[url])
+
+        with patch.object(u.urllib.request, "urlopen", side_effect=fake_urlopen):
+            for extra in (["--version", "15.1.0"], []):
+                with self.subTest(args=extra):
+                    body = self.run_cli_ok("package", "npm", "next", *extra)
+                    self.assertEqual(body["source"], "https://registry.npmjs.org/next/15.1.0")
+                    self.assertEqual(body["data"]["version"], "15.1.0")
+                    self.assertEqual(body["data"]["engines"], {"node": ">=18.18.0"})
+                    self.assertEqual(
+                        body["data"]["dist-tags"],
+                        {"latest": "15.1.0", "canary": "15.2.0-canary.1"},
+                    )
+            scoped = self.run_cli_ok("package", "npm", "@opentelemetry/api", "--version", "1.9.0")
+            self.assertEqual(
+                scoped["source"],
+                "https://registry.npmjs.org/%40opentelemetry%2Fapi/1.9.0",
+            )
+            code, out, err = self.run_cli("package", "npm", "next", "--version", "999.0.0")
+            self.assertEqual((code, out), (1, ""))
+            self.assertIn("no fallback", err)
+
+        self.assertNotIn("https://registry.npmjs.org/next", requested)
+
+    def test_go_package_includes_mod_data(self):
+        go_mod = (
+            b"module go.opentelemetry.io/otel\n\n"
+            b"go 1.22.0\n\n"
+            b"require (\n"
+            b"\tgo.opentelemetry.io/otel/metric v1.34.0\n"
+            b"\tgo.opentelemetry.io/otel/trace v1.34.0 // indirect\n"
+            b")\n\n"
+            b"require github.com/go-logr/logr v1.4.2\n\n"
+            b"replace go.opentelemetry.io/otel/trace => ./trace\n"
+        )
+        info = json.dumps({"Version": "v1.34.0", "Time": "2025-01-15T00:00:00Z"}).encode()
+        responses = {
+            "https://proxy.golang.org/go.opentelemetry.io/otel/@latest": info,
+            "https://proxy.golang.org/go.opentelemetry.io/otel/@v/v1.34.0.info": info,
+            "https://proxy.golang.org/go.opentelemetry.io/otel/@v/v1.34.0.mod": go_mod,
+            "https://proxy.golang.org/github.com/!azure/azure-sdk-for-go/@latest": json.dumps(
+                {"Version": "v68.0.0+incompatible", "Time": "2023-01-19T11:02:01Z"}
+            ).encode(),
+            "https://proxy.golang.org/github.com/!azure/azure-sdk-for-go/@v/v68.0.0%2Bincompatible.mod": (
+                b"module github.com/Azure/azure-sdk-for-go\n"
+            ),
+        }
+
+        def fake_urlopen(req, timeout=30):
+            url = req.full_url
+            if url not in responses:
+                raise urllib.error.HTTPError(url, 404, "Not Found", Message(), io.BytesIO(b""))
+            return io.BytesIO(responses[url])
+
+        with patch.object(u.urllib.request, "urlopen", side_effect=fake_urlopen):
+            for extra in ([], ["--version", "v1.34.0"]):
+                with self.subTest(args=extra):
+                    data = self.run_cli_ok("package", "go", "go.opentelemetry.io/otel", *extra)[
+                        "data"
+                    ]
+                    self.assertEqual(data["Version"], "v1.34.0")
+                    self.assertEqual(data["go"], "1.22.0")
+                    self.assertEqual(
+                        data["require"],
+                        [
+                            {
+                                "module": "go.opentelemetry.io/otel/metric",
+                                "version": "v1.34.0",
+                                "indirect": False,
+                            },
+                            {
+                                "module": "go.opentelemetry.io/otel/trace",
+                                "version": "v1.34.0",
+                                "indirect": True,
+                            },
+                            {
+                                "module": "github.com/go-logr/logr",
+                                "version": "v1.4.2",
+                                "indirect": False,
+                            },
+                        ],
+                    )
+                    self.assertEqual(
+                        data["mod_source"],
+                        "https://proxy.golang.org/go.opentelemetry.io/otel/@v/v1.34.0.mod",
+                    )
+
+            azure_data = self.run_cli_ok("package", "go", "github.com/Azure/azure-sdk-for-go")[
+                "data"
+            ]
+            self.assertIsNone(azure_data["go"])
+            self.assertEqual(azure_data["require"], [])
+
+    def test_tags_parse_trailing_version_segment_after_digits_in_path(self):
+        self.assertEqual(
+            u.version_key("instrumentation/aws-sdk-go-v2/otelaws/v0.73.0", "instrumentation/")[:2],
+            ((0, 73, 0), 1),
+        )
+        self.assertEqual(
+            u.version_key("instrumentation/aws-sdk-go-v2/otelaws/v0.73.0-rc.1", "instrumentation/")[
+                :2
+            ],
+            ((0, 73, 0), 0),
+        )
+        result, _ = self.tags(
+            [
+                "instrumentation/aws-sdk-go-v2/otelaws/v0.73.0-rc.1",
+                "instrumentation/aws-sdk-go-v2/otelaws/v0.73.0",
+                "instrumentation/net/http/otelhttp/v0.74.0",
+                "instrumentation/aws-sdk-go-v2/otelaws/v0.72.0",
+            ],
+            "instrumentation/",
+        )
+        self.assertEqual(
+            [(t["tag"], t["prerelease"]) for t in result["tags"]],
+            [
+                ("instrumentation/net/http/otelhttp/v0.74.0", False),
+                ("instrumentation/aws-sdk-go-v2/otelaws/v0.73.0", False),
+                ("instrumentation/aws-sdk-go-v2/otelaws/v0.73.0-rc.1", True),
+                ("instrumentation/aws-sdk-go-v2/otelaws/v0.72.0", False),
+            ],
+        )
 
 
 if __name__ == "__main__":
