@@ -30,10 +30,10 @@ jobs:
           python-version-file: .python-version
 
       - name: Set up just
-        uses: rknightion/.github/.github/actions/setup-just@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
+        uses: rknightion/.github/.github/actions/setup-just@3d77032df47706a708540206e0ed9b9fabe2661a # v1.68.1
 
       - name: Set up uv
-        uses: rknightion/.github/.github/actions/setup-uv@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
+        uses: rknightion/.github/.github/actions/setup-uv@3d77032df47706a708540206e0ed9b9fabe2661a # v1.68.1
 
       - name: Install locked development dependencies
         run: uv sync --locked
@@ -53,21 +53,21 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
+    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@3d77032df47706a708540206e0ed9b9fabe2661a # v1.68.1
 
   dependency-review:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
       pull-requests: write
-    uses: rknightion/.github/.github/workflows/dependency-review.yml@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
+    uses: rknightion/.github/.github/workflows/dependency-review.yml@3d77032df47706a708540206e0ed9b9fabe2661a # v1.68.1
 
   zizmor:
     permissions:
       contents: read
       security-events: write # uploads zizmor SARIF results on main
       actions: read # reads workflow metadata for the SARIF upload
-    uses: rknightion/.github/.github/workflows/zizmor.yml@2a7445a6d28b0e02e7cc315ec42d1e670746f35e # v1.68.0
+    uses: rknightion/.github/.github/workflows/zizmor.yml@3d77032df47706a708540206e0ed9b9fabe2661a # v1.68.1
     with:
       enforce: true
       upload-sarif: ${{ github.event_name == 'push' }}
