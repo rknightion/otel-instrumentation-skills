@@ -141,8 +141,13 @@ def bound_output(entries, budget):
 
 
 def version_key(tag, prefix):
-    """Order by numeric version, with a prerelease below the release it precedes."""
-    found = re.search(r"(\d+(?:\.\d+)*)(.*)", tag.removeprefix(prefix))
+    """Order by numeric version in the trailing segment, with prereleases below the release."""
+    tail = tag.removeprefix(prefix).rsplit("/", 1)[-1].rsplit("@", 1)[-1]
+    found = (
+        re.fullmatch(r"v?(\d+(?:\.\d+)*)(.*)", tail)
+        or re.match(r"^(?:.*?[-_])?v?(\d+\.\d+(?:\.\d+)*)(.*)", tail)
+        or re.search(r"(\d+(?:\.\d+)*)(.*)", tail)
+    )
     if not found:
         return ((), 0, "", ())
     suffix = found[2]
@@ -154,6 +159,77 @@ def version_key(tag, prefix):
     )
 
 
+def escape_go(value):
+    return "".join("!" + c.lower() if c.isupper() else c for c in value)
+
+
+def _mod_tokens(line):
+    """Split one go.mod line into tokens outside comments and report an inline indirect marker."""
+    tokens = []
+    indirect = False
+    i = 0
+    n = len(line)
+    while i < n:
+        ch = line[i]
+        if ch.isspace():
+            i += 1
+        elif ch == "/" and i + 1 < n and line[i + 1] == "/":
+            indirect = bool(re.match(r"//\s*indirect(?:\s|$)", line[i:]))
+            break
+        elif ch in ('"', "`"):
+            quote = ch
+            i += 1
+            start = i
+            while i < n and line[i] != quote:
+                if quote == '"' and line[i] == "\\" and i + 1 < n:
+                    i += 2
+                else:
+                    i += 1
+            tokens.append(line[start:i])
+            if i < n:
+                i += 1
+        elif ch in ("(", ")"):
+            tokens.append(ch)
+            i += 1
+        else:
+            start = i
+            while i < n and not line[i].isspace() and line[i] not in ("(", ")"):
+                if line[i] == "/" and i + 1 < n and line[i + 1] == "/":
+                    break
+                i += 1
+            tokens.append(line[start:i])
+    return tokens, indirect
+
+
+def parse_go_mod(text):
+    """Extract the Go version floor and require entries from a go.mod file."""
+    go_version = None
+    requires = []
+    block = None
+    for line in text.splitlines():
+        tokens, indirect = _mod_tokens(line)
+        if not tokens:
+            continue
+        if block is not None:
+            if tokens[0] == ")":
+                block = None
+                continue
+            if block == "require" and len(tokens) >= 2:
+                requires.append({"module": tokens[0], "version": tokens[1], "indirect": indirect})
+            continue
+        directive = tokens[0]
+        if len(tokens) >= 2 and tokens[1] == "(":
+            if tokens[-1] != ")":
+                block = directive
+            elif directive == "require" and len(tokens) >= 5:
+                requires.append({"module": tokens[2], "version": tokens[3], "indirect": indirect})
+        elif directive == "go" and len(tokens) >= 2:
+            go_version = tokens[1]
+        elif directive == "require" and len(tokens) >= 3:
+            requires.append({"module": tokens[1], "version": tokens[2], "indirect": indirect})
+    return {"go": go_version, "require": requires}
+
+
 def lookup(args):
     result = {
         "retrieved_at": datetime.datetime.now(datetime.UTC).isoformat(),
@@ -162,10 +238,20 @@ def lookup(args):
     if args.command == "package":
         name = args.name
         if args.ecosystem == "npm":
-            url = "https://registry.npmjs.org/" + segment(name)
-            data = get_json(url)
-            version = data["dist-tags"]["latest"] if args.version is None else args.version
-            selected = data["versions"][version]
+            pkg = segment(name)
+            dist_tags_url = f"https://registry.npmjs.org/-/package/{pkg}/dist-tags"
+            if args.version is None:
+                dist_tags = get_json(dist_tags_url)
+                version = dist_tags["latest"]
+            else:
+                dist_tags = None
+                version = args.version
+            url = f"https://registry.npmjs.org/{pkg}/{segment(version)}"
+            selected = get_json(url)
+            if not isinstance(selected, dict) or selected.get("version") != version:
+                raise KeyError(version)
+            if dist_tags is None:
+                dist_tags = get_json(dist_tags_url)
             payload = {
                 k: selected.get(k)
                 for k in [
@@ -178,7 +264,7 @@ def lookup(args):
                     "repository",
                 ]
             }
-            payload["dist-tags"] = data["dist-tags"]
+            payload["dist-tags"] = dist_tags
         elif args.ecosystem == "pypi":
             url = (
                 "https://pypi.org/pypi/"
@@ -198,14 +284,27 @@ def lookup(args):
                 ]
             }
         else:
-            escaped = "".join("!" + c.lower() if c.isupper() else c for c in name)
+            escaped = escape_go(name)
             if not re.fullmatch(r"[a-z0-9!./_-]+", escaped) or ".." in escaped.split("/"):
                 raise ValueError("Invalid Go module")
-            suffix = (
-                "/@v/" + segment(args.version) + ".info" if args.version is not None else "/@latest"
+            if args.version is not None:
+                segment(args.version)
+                version_path = urllib.parse.quote(escape_go(args.version), safe="!")
+                url = f"https://proxy.golang.org/{escaped}/@v/{version_path}.info"
+            else:
+                url = f"https://proxy.golang.org/{escaped}/@latest"
+            info = get_json(url)
+            resolved_version = (
+                info["Version"] if args.version is None else info.get("Version", args.version)
             )
-            url = "https://proxy.golang.org/" + escaped + suffix
-            payload = get_json(url)
+            segment(resolved_version)
+            mod_url = (
+                f"https://proxy.golang.org/{escaped}/@v/"
+                + urllib.parse.quote(escape_go(resolved_version), safe="!")
+                + ".mod"
+            )
+            mod_data = parse_go_mod(fetch(mod_url))
+            payload = {**info, **mod_data, "mod_source": mod_url}
         return {
             **result,
             "source": url,
