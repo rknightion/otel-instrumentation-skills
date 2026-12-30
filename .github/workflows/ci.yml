@@ -46,23 +46,28 @@ jobs:
       - name: just check
         run: just check
 
-  # The lines a pull request adds carry no identifier, email address, public address or credential
-  # shape. Remote pinned form: the reusable fails on any event but pull_request. Check run:
-  # `privacy-sweep / Privacy sweep`.
-  privacy-sweep:
+  # Consolidated pull request checks: privacy sweep, actionlint, enforcing Zizmor with
+  # annotations, and read-only dependency review on one runner.
+  pr-metadata:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: rknightion/.github/.github/workflows/privacy-sweep.yml@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
+      issues: read
+      pull-requests: read
+    uses: rknightion/.github/.github/workflows/pr-metadata.yml@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
+    with:
+      runs-on: ubuntu-26.04
+      skip-docs-only-lint: true
+      skip-actionlint-without-workflow-changes: true
+      check-privacy: true
+      check-actionlint: true
+      check-zizmor: true
+      check-dependency-review: true
 
-  dependency-review:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: rknightion/.github/.github/workflows/dependency-review.yml@1a6fe37f1b24cacad3349a65e7731cae6e196542 # v1.72.0
-
+  # Pull requests run enforcing Zizmor with annotations inside pr-metadata; keep this
+  # push caller on main so Code Scanning continues receiving Zizmor SARIF uploads.
   zizmor:
+    if: github.event_name == 'push'
     permissions:
       contents: read
       security-events: write # uploads zizmor SARIF results on main
@@ -75,7 +80,7 @@ jobs:
   ci-success:
     name: ci-success
     if: always()
-    needs: [check, privacy-sweep, dependency-review, zizmor]
+    needs: [check, pr-metadata, zizmor]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}
@@ -86,22 +91,17 @@ jobs:
           CHECK_RESULT: ${{ needs.check.result }}
         run: test "$CHECK_RESULT" = success
 
-      - name: Require zizmor to pass
-        shell: bash
-        env:
-          ZIZMOR_RESULT: ${{ needs.zizmor.result }}
-        run: test "$ZIZMOR_RESULT" = success
-
-      - name: Require privacy sweep and dependency review on pull requests only
+      - name: Require pull request metadata on pull requests and zizmor on pushes
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          PRIVACY_SWEEP_RESULT: ${{ needs.privacy-sweep.result }}
-          DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
+          PR_METADATA_RESULT: ${{ needs.pr-metadata.result }}
+          ZIZMOR_RESULT: ${{ needs.zizmor.result }}
         run: |
-          expected=skipped
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            expected=success
+            test "$PR_METADATA_RESULT" = success
+            test "$ZIZMOR_RESULT" = skipped
+          else
+            test "$PR_METADATA_RESULT" = skipped
+            test "$ZIZMOR_RESULT" = success
           fi
-          test "$PRIVACY_SWEEP_RESULT" = "$expected"
-          test "$DEPENDENCY_REVIEW_RESULT" = "$expected"
