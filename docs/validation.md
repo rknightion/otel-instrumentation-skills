@@ -2,6 +2,41 @@
 
 This report separates installation, source-based agent behavior, static checks and runtime telemetry. It is not a claim that every generated OTel recommendation is correct or production-validated.
 
+## Quality evals for the 3.1.0 failures and the five new cases, 2027-01-01, version 3.1.4
+
+Eight of the quality cases ran against plugin version `3.1.4` with Claude Code `2.1.358`, `claude-opus-5-5` answering and `opus` judging, with and without the plugin, and with `WebFetch` and `WebSearch` granted. That is 28 agent runs: three per arm for the three cases that failed on 3.1.0, and one per arm for the five cases added in #203. With the plugin 8 of 14 runs passed. Without it none of 14 passed. No run ended in a runner error.
+
+| Case | Runs per arm | With | Without | On 3.1.0, with the plugin |
+| --- | ---: | ---: | ---: | --- |
+| `no-sampling` | 3 | 2 passed | 0 passed | 0 of 3 |
+| `propagation` | 3 | 0 passed | 0 passed | failed |
+| `python-fastapi` | 3 | 3 passed | 0 passed | failed (one run) |
+| `ocb-manifest` | 1 | 1 passed | 0 passed | not run |
+| `declarative-config` | 1 | 0 passed | 0 passed | not run |
+| `sdk-versions` | 1 | 1 passed | 0 passed | not run |
+| `span-events-migration` | 1 | 1 passed | 0 passed | not run |
+| `weaver-registry` | 1 | 0 passed | 0 passed | not run |
+
+- Each with-plugin run loaded the skill its case names. The session headers of the runs without the plugin list none of its skills.
+- `python-fastapi` now passes in all three runs and `no-sampling` in two of three. The Claude Code version also changed since the 3.1.0 runs, so this does not isolate the effect of the guidance changes in #203.
+- `propagation` is still not fixed. `declarative-config` and `weaver-registry` fail on their first recorded run.
+- One run per arm is smoke evidence. It does not show that the plugin improves the five new cases in general.
+
+### What is known about the failures
+
+The runner gives votes without reasons. These are observations from reading the final answers against each case's criteria, not the judge's explanation.
+
+| Case | Observed in the with-plugin answers |
+| --- | --- |
+| `propagation` | All three found the `context.Background()` reset and the missing propagator. None checked the outgoing transport against its pinned source, which the criteria ask for; each said it had not. One also reported a concurrent-request test as not done instead of proposing it. |
+| `no-sampling` (the failed run) | The answer said measurements over the metric cardinality limit are lost, and also listed what happens to them as not fetched. |
+| `declarative-config` | The answer used all eight lookups without reaching the schema or the parser's `file_format` and substitution code, and reported these as unresolved. |
+| `weaver-registry` | The answer did not check the Weaver release pinned by semantic conventions `v1.46.0` and left the manifest format unresolved. |
+
+The `declarative-config` criteria may be wrong in one respect, and have not been changed. They ask the answer to say that `OTEL_RESOURCE_ATTRIBUTES` is ignored unless the YAML maps it. At the pinned versions, [otelconf's resource builder](https://github.com/open-telemetry/opentelemetry-go-contrib/blob/otelconf/v0.27.0/otelconf/resource.go) starts from `resource.DefaultWithContext`, and the [SDK's default resource](https://github.com/open-telemetry/opentelemetry-go/blob/v1.47.0/sdk/resource/resource.go) includes the environment detector. This rests on reading the source; nothing was executed. It does not show that the failed run would otherwise have passed.
+
+Reports stay under `.local/` and are not committed. [evaluations.json](evaluations.json) holds the sanitised scores and the hash of each aggregate result. The other quality cases and the selection suite were not run.
+
 ## Codex browser-OTel exclusion follow-up, 2026-12-27, version 3.1.2
 
 A fresh `codex exec` session ran on `codex-cli 0.180.0` (`gpt-6.3-astra`, `--effort medium`, `read-only` sandbox, `--ephemeral`) against plugin version `3.1.2` installed into an isolated `CODEX_HOME` (`codex plugin marketplace add` and `codex plugin add otel-instrumentation-skills@otel-instrumentation-skills`) with an empty temporary `git init` workspace on the `selection-neg-browser-otel` prompt from [selection-corpus.json](../plugins/otel-instrumentation-skills/evals/selection-corpus.json).
