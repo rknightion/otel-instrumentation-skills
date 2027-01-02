@@ -30,10 +30,10 @@ jobs:
           python-version-file: .python-version
 
       - name: Set up just
-        uses: rknightion/.github/.github/actions/setup-just@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
+        uses: rknightion/.github/.github/actions/setup-just@939a8c57bb5737d6399ae072c0830048356a0486 # v1.72.2
 
       - name: Set up uv
-        uses: rknightion/.github/.github/actions/setup-uv@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
+        uses: rknightion/.github/.github/actions/setup-uv@939a8c57bb5737d6399ae072c0830048356a0486 # v1.72.2
 
       - name: Install locked development dependencies
         run: uv sync --locked
@@ -54,7 +54,7 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: rknightion/.github/.github/workflows/pr-metadata.yml@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
+    uses: rknightion/.github/.github/workflows/pr-metadata.yml@939a8c57bb5737d6399ae072c0830048356a0486 # v1.72.2
     with:
       runs-on: ubuntu-26.04
       skip-docs-only-lint: true
@@ -72,7 +72,7 @@ jobs:
       contents: read
       security-events: write # uploads zizmor SARIF results on main
       actions: read # reads workflow metadata for the SARIF upload
-    uses: rknightion/.github/.github/workflows/zizmor.yml@2efa67952feb364ad519f84e2d1401387716f273 # v1.72.1
+    uses: rknightion/.github/.github/workflows/zizmor.yml@939a8c57bb5737d6399ae072c0830048356a0486 # v1.72.2
     with:
       enforce: true
       upload-sarif: ${{ github.event_name == 'push' }}
